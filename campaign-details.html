@@ -1,0 +1,390 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Campaign Details | CASHORA</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Arial,sans-serif;
+      background:#090909;
+      color:#f5f5f5;
+      padding:20px 14px 40px;
+    }
+    .container{max-width:650px;margin:auto}
+    header{
+      display:flex;align-items:center;justify-content:space-between;
+      margin-bottom:24px;
+    }
+    .logo{font-size:24px;font-weight:900;letter-spacing:1px}
+    .logo span{color:#ed303b}
+    button,.back-link{
+      border:1px solid #383838;background:#171717;color:white;
+      padding:10px 14px;border-radius:10px;cursor:pointer;
+      text-decoration:none;font-size:14px;
+    }
+    .back-link{display:inline-block;margin-bottom:18px}
+    .card{
+      background:#141414;border:1px solid #292929;
+      border-radius:16px;padding:20px;margin-bottom:16px;
+    }
+    h1{font-size:23px;margin:0 0 10px;overflow-wrap:anywhere}
+    h2{font-size:17px;margin:0 0 16px}
+    .muted{color:#999;font-size:13px;line-height:1.6}
+    .status{
+      display:inline-block;padding:7px 12px;border-radius:30px;
+      font-size:12px;font-weight:bold;margin:8px 0 12px;
+      background:#292929;color:#ddd;
+    }
+    .active{background:#123c25;color:#6df0a0}
+    .pending{background:#493812;color:#ffd36a}
+    .rejected{background:#4a171b;color:#ff9299}
+    .completed{background:#18344c;color:#8bcaff}
+    .grid{
+      display:grid;grid-template-columns:1fr 1fr;gap:10px;
+    }
+    .stat{
+      background:#1d1d1d;border:1px solid #303030;
+      padding:14px;border-radius:12px;min-width:0;
+    }
+    .stat small{display:block;color:#999;font-size:12px;margin-bottom:8px}
+    .stat strong{font-size:20px;overflow-wrap:anywhere}
+    .red{color:#ff555f}
+    .green{color:#65e69a}
+    .detail-row{
+      display:flex;justify-content:space-between;gap:15px;
+      padding:12px 0;border-bottom:1px solid #292929;
+      font-size:14px;align-items:flex-start;
+    }
+    .detail-row:last-child{border-bottom:0}
+    .detail-row span:first-child{color:#999;flex-shrink:0}
+    .detail-row span:last-child{
+      text-align:right;overflow-wrap:anywhere;max-width:65%;
+    }
+    .target{
+      display:block;background:#ed303b;color:white;text-align:center;
+      padding:13px;border-radius:10px;text-decoration:none;
+      font-weight:bold;margin-top:15px;
+    }
+    .progress-bg{
+      height:10px;background:#303030;border-radius:20px;
+      overflow:hidden;margin:12px 0 8px;
+    }
+    .progress{
+      height:100%;width:0;background:#ed303b;border-radius:20px;
+      transition:width .3s;
+    }
+    .message{
+      background:#211b12;border:1px solid #59431c;
+      color:#f3ce83;padding:13px;border-radius:10px;
+      font-size:13px;line-height:1.6;margin-top:14px;
+    }
+    .error{color:#ff7777;text-align:center;padding:30px 10px}
+    .loading{text-align:center;color:#aaa;padding:40px 10px}
+    @media(max-width:380px){
+      .grid{grid-template-columns:1fr 1fr}
+      .stat strong{font-size:17px}
+      .card{padding:16px}
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="logo">CASH<span>ORA</span></div>
+    <button onclick="location.href='my-campaigns.html'">My Campaigns</button>
+  </header>
+
+  <a class="back-link" href="my-campaigns.html">← Back to My Campaigns</a>
+
+  <div id="content" class="loading">Loading campaign details...</div>
+
+</div>
+
+<script>
+const SUPABASE_URL = "https://zsitqabyplglcppvuetj.supabase.co";
+const SUPABASE_KEY = "sb_publishable_NbGpP3kHSfLH9Yqjd_EgDw_mITmJJ_Z";
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const content = document.getElementById("content");
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#039;"
+  })[char]);
+}
+
+function money(value) {
+  const number = Number(value);
+  return Number.isFinite(number) ? "$" + number.toFixed(2) : "-";
+}
+
+function formatDate(value) {
+  if (!value) return "-";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "-" : date.toLocaleString();
+}
+
+function statusInfo(status) {
+  const statuses = {
+    pending_payment: ["Pending Payment", "pending"],
+    payment_review: ["Payment Under Review", "pending"],
+    active: ["Active", "active"],
+    payment_rejected: ["Payment Rejected", "rejected"],
+    rejected: ["Rejected", "rejected"],
+    completed: ["Completed", "completed"]
+  };
+  return statuses[status] || [String(status || "Unknown").replaceAll("_"," ").toUpperCase(), ""];
+}
+
+function readable(value) {
+  const labels = {
+    youtube_subscribe: "YouTube Subscribe",
+    video_watch: "Video Watch",
+    content_discovery: "Content Discovery",
+    feedback: "Feedback",
+    website_visit: "Website Visit",
+    survey: "Survey",
+    facebook_follow: "Facebook Follow",
+    instagram_follow: "Instagram Follow",
+    tiktok_follow: "TikTok Follow"
+  };
+  return labels[value] || String(value || "-").replaceAll("_"," ");
+}
+
+function safeURL(value) {
+  try {
+    const url = new URL(value);
+    if (url.protocol === "https:" || url.protocol === "http:") {
+      return url.href;
+    }
+  } catch (e) {}
+  return null;
+}
+
+async function loadCampaign() {
+  try {
+    const { data: sessionData, error: sessionError } =
+      await db.auth.getSession();
+
+    if (sessionError) throw sessionError;
+
+    const user = sessionData.session?.user;
+
+    if (!user) {
+      location.href = "login.html";
+      return;
+    }
+
+    const params = new URLSearchParams(location.search);
+    const campaignId = params.get("id");
+
+    if (!campaignId) {
+      content.innerHTML = '<div class="error">Campaign ID is missing.</div>';
+      return;
+    }
+
+    const { data: campaign, error } = await db
+      .from("campaigns")
+      .select(`
+        id,
+        creator_id,
+        title,
+        description,
+        platform,
+        task_type,
+        target_url,
+        reward,
+        budget,
+        status,
+        created_at,
+        total_payment,
+        task_budget,
+        platform_revenue,
+        task_reward,
+        task_capacity,
+        completed_tasks
+      `)
+      .eq("id", campaignId)
+      .eq("creator_id", user.id)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    if (!campaign) {
+      content.innerHTML =
+        '<div class="error">Campaign not found or you do not have permission to view it.</div>';
+      return;
+    }
+
+    renderCampaign(campaign);
+
+  } catch (error) {
+    console.error(error);
+    content.innerHTML =
+      '<div class="error">Unable to load campaign details. Please refresh and try again.</div>';
+  }
+}
+
+function renderCampaign(c) {
+  const [statusLabel, statusClass] = statusInfo(c.status);
+
+  const totalBudget = Number(c.total_payment ?? c.budget ?? 0);
+  const rewardPool = c.task_budget == null ? null : Number(c.task_budget);
+  const platformRevenue = c.platform_revenue == null
+    ? null : Number(c.platform_revenue);
+
+  const rewardPerTask = Number(c.task_reward ?? c.reward ?? 0.10);
+  const capacity = c.task_capacity == null ? null : Number(c.task_capacity);
+  const completed = Math.max(0, Number(c.completed_tasks ?? 0));
+  const remaining = capacity == null
+    ? null : Math.max(0, capacity - completed);
+
+  const progress = capacity > 0
+    ? Math.min(100, (completed / capacity) * 100)
+    : 0;
+
+  const target = safeURL(c.target_url);
+
+  content.innerHTML = `
+    <section class="card">
+      <h1>${escapeHTML(c.title)}</h1>
+      <div class="status ${statusClass}">${escapeHTML(statusLabel)}</div>
+      <p class="muted">
+        Created: ${escapeHTML(formatDate(c.created_at))}
+      </p>
+      <p>${escapeHTML(c.description || "No campaign description provided.")}</p>
+
+      <div class="detail-row">
+        <span>Platform</span>
+        <span>${escapeHTML(c.platform || "-")}</span>
+      </div>
+      <div class="detail-row">
+        <span>Task Type</span>
+        <span>${escapeHTML(readable(c.task_type))}</span>
+      </div>
+
+      ${target ? `
+        <a class="target" href="${escapeHTML(target)}"
+           target="_blank" rel="noopener noreferrer">
+          Open Campaign Target ↗
+        </a>
+      ` : `
+        <p class="muted">Target link is unavailable or invalid.</p>
+      `}
+    </section>
+
+    <section class="card">
+      <h2>Campaign Budget</h2>
+      <div class="grid">
+        <div class="stat">
+          <small>Total Budget</small>
+          <strong>${money(totalBudget)}</strong>
+        </div>
+        <div class="stat">
+          <small>Reward Per Task</small>
+          <strong>${money(rewardPerTask)}</strong>
+        </div>
+        <div class="stat">
+          <small>Reward Pool (70%)</small>
+          <strong class="green">${rewardPool == null ? "-" : money(rewardPool)}</strong>
+        </div>
+        <div class="stat">
+          <small>CASHORA Revenue (30%)</small>
+          <strong class="red">${platformRevenue == null ? "-" : money(platformRevenue)}</strong>
+        </div>
+      </div>
+      <p class="muted">
+        Campaign budget allocation: 70% for task rewards and 30% for CASHORA platform revenue.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2>Task Progress</h2>
+      <div class="grid">
+        <div class="stat">
+          <small>Total Tasks</small>
+          <strong>${capacity == null ? "-" : capacity}</strong>
+        </div>
+        <div class="stat">
+          <small>Completed Tasks</small>
+          <strong>${completed}</strong>
+        </div>
+        <div class="stat">
+          <small>Remaining Tasks</small>
+          <strong>${remaining == null ? "-" : remaining}</strong>
+        </div>
+        <div class="stat">
+          <small>Progress</small>
+          <strong>${capacity == null ? "-" : progress.toFixed(1) + "%"}</strong>
+        </div>
+      </div>
+
+      <div class="progress-bg">
+        <div class="progress" style="width:${progress}%"></div>
+      </div>
+      <p class="muted">
+        ${capacity == null
+          ? "Task capacity information is not available for this campaign."
+          : `${completed} of ${capacity} tasks completed.`}
+      </p>
+    </section>
+
+    <section class="card">
+      <h2>Campaign Information</h2>
+      <div class="detail-row">
+        <span>Campaign ID</span>
+        <span>${escapeHTML(c.id)}</span>
+      </div>
+      <div class="detail-row">
+        <span>Campaign Status</span>
+        <span>${escapeHTML(statusLabel)}</span>
+      </div>
+      <div class="detail-row">
+        <span>Created Date</span>
+        <span>${escapeHTML(formatDate(c.created_at))}</span>
+      </div>
+
+      ${c.status === "pending_payment" ? `
+        <div class="message">
+          Your campaign is waiting for payment. Complete the bank transfer
+          and upload your payment receipt on the campaign payment page.
+        </div>
+      ` : ""}
+
+      ${c.status === "payment_review" ? `
+        <div class="message">
+          Your payment receipt has been submitted and is waiting for admin review.
+        </div>
+      ` : ""}
+
+      ${c.status === "payment_rejected" || c.status === "rejected" ? `
+        <div class="message">
+          This campaign payment or campaign was rejected. Please contact CASHORA support for assistance.
+        </div>
+      ` : ""}
+
+      ${c.status === "active" ? `
+        <div class="message">
+          Your campaign is active.
+        </div>
+      ` : ""}
+    </section>
+
+    <a class="back-link" href="my-campaigns.html">← Back to My Campaigns</a>
+  `;
+}
+
+loadCampaign();
+</script>
+</body>
+</html>
