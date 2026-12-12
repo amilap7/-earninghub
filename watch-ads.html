@@ -1,0 +1,804 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#090909">
+<title>Watch Ads & Earn | CASHORA</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root{
+  --bg:#090909;
+  --bg2:#120d0e;
+  --card:#171213;
+  --card2:#211719;
+  --border:#492027;
+  --red:#ed2525;
+  --red2:#a41425;
+  --text:#fff;
+  --muted:#aaa;
+  --green:#55d6a0;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:Arial,sans-serif;
+  color:var(--text);
+  background:radial-gradient(ellipse at top,#351016 0%,transparent 45%),linear-gradient(180deg,#100b0c,#080808);
+  min-height:100vh;
+  padding-bottom:82px;
+}
+button,a{-webkit-tap-highlight-color:transparent}
+button{font-family:inherit;cursor:pointer}
+.container{max-width:680px;margin:auto;padding:18px 16px 25px}
+.topbar{display:flex;align-items:center;gap:13px;padding:4px 0 22px}
+.menu-btn{
+  width:43px;height:43px;border:1px solid var(--border);
+  border-radius:13px;background:#1b1113;color:white;font-size:25px;
+}
+.brand{font-size:19px;font-weight:900;letter-spacing:.5px}
+.brand span{color:var(--red)}
+.header-sub{font-size:11px;color:var(--muted);margin-top:5px}
+.header-spacer{flex:1}
+.header-icon{
+  width:43px;height:43px;border-radius:14px;display:grid;place-items:center;
+  background:linear-gradient(145deg,#ed2525,#7d101c);font-size:21px;
+}
+.overlay{position:fixed;inset:0;background:#000b;z-index:40;display:none}
+.overlay.show{display:block}
+.sidebar{
+  position:fixed;z-index:41;top:0;left:-290px;width:275px;height:100%;
+  overflow-y:auto;background:#120e0f;border-right:1px solid var(--border);
+  padding:22px 15px;transition:left .28s ease;
+}
+.sidebar.open{left:0}
+.sidebar-head{
+  display:flex;justify-content:space-between;align-items:center;
+  padding-bottom:20px;border-bottom:1px solid var(--border);margin-bottom:18px;
+}
+.sidebar-logo{font-size:22px;font-weight:900}
+.sidebar-logo span{color:var(--red)}
+.close-menu{background:none;border:0;color:white;font-size:28px}
+.menu-title{color:#777;font-size:10px;letter-spacing:1.5px;margin:17px 10px 12px}
+.sidebar a,.sidebar button{
+  width:100%;display:flex;align-items:center;gap:13px;padding:14px 13px;
+  margin-bottom:6px;border:0;border-radius:10px;text-decoration:none;
+  background:transparent;color:#ddd;font-size:14px;text-align:left;
+}
+.sidebar a.active,.sidebar a:hover,.sidebar button:hover{
+  background:linear-gradient(90deg,#551018,#261013);
+  color:#fff;border-left:3px solid var(--red);
+}
+.menu-icon{width:23px;text-align:center;font-size:18px}
+.hero{
+  padding:23px 20px;border-radius:21px;border:1px solid #69232d;
+  background:radial-gradient(circle at 100% 0%,#9f18272b,transparent 45%),linear-gradient(135deg,#351217,#171012 75%);
+  margin-bottom:15px;overflow:hidden;
+}
+.hero-badge{
+  display:inline-block;padding:7px 11px;border-radius:30px;background:#ed25251b;
+  border:1px solid #ed25254d;color:#ff858b;font-size:10px;font-weight:bold;margin-bottom:14px;
+}
+.hero h1{font-size:25px;line-height:1.3}
+.hero h1 span{color:#ff424b}
+.hero p{font-size:12px;line-height:1.7;color:#bbb;margin-top:9px}
+.hero-bottom{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:20px}
+.hero-note{font-size:11px;line-height:1.8;color:#bbb}
+.hero-note strong{color:#ff858b}
+.hero-play{font-size:42px}
+.wallet{
+  padding:19px;border-radius:19px;background:linear-gradient(135deg,#351318,#1b1012);
+  border:1px solid #72232e;margin-bottom:15px;
+}
+.wallet-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.wallet-label{display:flex;align-items:center;gap:10px;font-size:13px}
+.wallet-icon{
+  width:39px;height:39px;border-radius:12px;display:grid;place-items:center;
+  background:#ed25251d;font-size:20px;
+}
+.live{
+  color:#65e0a9;font-size:10px;font-weight:bold;padding:6px 9px;
+  border:1px solid #55d6a033;background:#55d6a011;border-radius:20px;
+}
+.balance{font-size:30px;font-weight:900;margin-top:16px}
+.usd{font-size:13px;color:#aaa;margin-top:6px}
+.usd strong{color:#ff858b}
+.wallet-footer{
+  display:flex;justify-content:space-between;gap:10px;border-top:1px solid #ffffff16;
+  margin-top:15px;padding-top:13px;color:#aaa;font-size:11px;
+}
+.wallet-footer strong{color:#ff858b;text-align:right}
+.summary{
+  padding:19px;border-radius:18px;background:var(--card);
+  border:1px solid var(--border);margin-bottom:22px;
+}
+.summary-top{display:flex;justify-content:space-between;gap:10px}
+.summary-title{font-size:13px;font-weight:bold}
+.summary-date{font-size:11px;color:#999}
+.progress-number{font-size:31px;font-weight:900;margin-top:15px}
+.progress-number small{font-size:13px;color:#999;font-weight:normal}
+.track{height:9px;border-radius:20px;background:#090909;overflow:hidden;margin-top:13px}
+.fill{
+  height:100%;width:0%;background:linear-gradient(90deg,#8d101d,#ff454e);
+  border-radius:20px;transition:width .3s;
+}
+.summary-bottom{display:flex;justify-content:space-between;gap:10px;font-size:11px;color:#999;margin-top:12px}
+.reward-text{color:#ff858b;font-weight:bold;text-align:right}
+.status{
+  display:none;padding:13px 14px;border-radius:12px;margin-bottom:15px;
+  font-size:12px;line-height:1.6;overflow-wrap:anywhere;
+}
+.status.success{display:block;background:#153326;border:1px solid #286b4b;color:#9af0c7}
+.status.error{display:block;background:#361719;border:1px solid #85313a;color:#ffb0b0}
+.status.info{display:block;background:#21171a;border:1px solid #71303a;color:#ffc0c4}
+.section-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:24px 2px 14px}
+.section-heading h2{font-size:18px}
+.section-heading p{font-size:11px;color:#999;margin-top:5px}
+.available{
+  color:#ff858b;background:#ed25251a;border:1px solid #ed25254d;
+  border-radius:9px;padding:7px 9px;font-size:10px;white-space:nowrap;
+}
+.ads-list{display:flex;flex-direction:column;gap:12px}
+.ad-card{
+  padding:16px;border-radius:17px;background:linear-gradient(145deg,#211618,#151112);
+  border:1px solid var(--border);
+}
+.ad-top{display:flex;align-items:center;gap:12px}
+.ad-icon{
+  width:47px;height:47px;flex-shrink:0;border-radius:14px;background:#ed25251c;
+  display:grid;place-items:center;font-size:21px;
+}
+.ad-main{flex:1;min-width:0}
+.ad-title{font-size:14px;font-weight:bold;overflow-wrap:anywhere}
+.ad-desc{font-size:10px;color:#999;margin-top:5px}
+.reward{padding:8px 10px;border-radius:10px;text-align:center;background:#ed25251a;border:1px solid #ed25254a}
+.reward strong{display:block;color:#ff858b;font-size:13px}
+.reward small{display:block;color:#aaa;font-size:9px;margin-top:3px}
+.watch-btn{
+  width:100%;padding:14px;margin-top:15px;border:0;border-radius:11px;
+  background:linear-gradient(135deg,#ed2525,#971321);color:white;
+  font-size:13px;font-weight:800;box-shadow:0 5px 17px #ed252522;
+}
+.watch-btn:disabled{opacity:.5;cursor:not-allowed}
+.empty,.login-box,.loading{
+  padding:28px 18px;text-align:center;background:var(--card);
+  border:1px solid var(--border);border-radius:17px;
+}
+.empty-icon{font-size:38px;margin-bottom:12px}
+.empty h3{font-size:18px;margin-bottom:9px}
+.empty p{font-size:12px;line-height:1.8;color:#aaa}
+.login-btn{
+  display:inline-block;margin-top:15px;padding:12px 22px;border-radius:10px;
+  background:var(--red);color:white;text-decoration:none;font-size:13px;font-weight:bold;
+}
+.footer-note{
+  margin-top:20px;padding:15px;text-align:center;border:1px solid #ffffff12;
+  border-radius:13px;color:#999;font-size:11px;line-height:1.8;
+}
+.footer-note strong{color:#ff858b}
+.toast{
+  position:fixed;z-index:60;bottom:95px;left:50%;transform:translateX(-50%);
+  display:none;background:#211719;border:1px solid var(--red);border-radius:10px;
+  padding:11px 16px;font-size:12px;max-width:90%;text-align:center;
+}
+.bottom-nav{
+  position:fixed;left:0;right:0;bottom:0;width:100%;min-height:65px;
+  display:flex;align-items:center;justify-content:space-around;
+  padding:5px 4px calc(5px + env(safe-area-inset-bottom));
+  background:rgba(5,5,5,.98);border-top:1px solid rgba(255,55,65,.2);
+  box-shadow:0 -4px 18px rgba(0,0,0,.4);backdrop-filter:blur(15px);z-index:9999;
+}
+.bottom-nav a{
+  flex:1;min-width:0;min-height:50px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:4px;color:#aaa;text-decoration:none;
+  font-size:10px;font-weight:600;white-space:nowrap;transition:color .2s;
+}
+.bottom-nav a svg{
+  width:23px;height:23px;stroke:currentColor;stroke-width:1.9;fill:none;
+  stroke-linecap:round;stroke-linejoin:round;transition:transform .2s;
+}
+.bottom-nav a.active{color:#ff454b;font-weight:800}
+.bottom-nav a.active svg{stroke:#ff454b}
+.bottom-nav a:active svg{transform:scale(.9)}
+@media(max-width:380px){
+  .container{padding:13px 13px 25px}
+  .hero h1{font-size:22px}
+  .balance{font-size:26px}
+  .bottom-nav{min-height:61px}
+  .bottom-nav a{font-size:9px;gap:3px}
+  .bottom-nav a svg{width:21px;height:21px}
+}
+</style>
+</head>
+
+<body>
+
+<div class="overlay" id="overlay"></div>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-head">
+    <div class="sidebar-logo">CASH<span>ORA</span></div>
+    <button class="close-menu" id="closeMenu">×</button>
+  </div>
+
+  <div class="menu-title">MAIN MENU</div>
+  <a href="account.html"><span class="menu-icon">👤</span>My Account</a>
+  <a href="wallet.html"><span class="menu-icon">💰</span>Wallet</a>
+  <a href="withdraw.html"><span class="menu-icon">💸</span>Withdraw</a>
+  <a href="tasks.html"><span class="menu-icon">📋</span>My Tasks</a>
+  <a href="invite.html"><span class="menu-icon">👥</span>Invite & Earn</a>
+  <a href="settings.html"><span class="menu-icon">⚙️</span>Settings</a>
+
+  <div class="menu-title">ACCOUNT</div>
+  <button id="logoutBtn"><span class="menu-icon">🚪</span>Logout</button>
+</aside>
+
+<main class="container">
+
+  <header class="topbar">
+    <button class="menu-btn" id="menuBtn" aria-label="Open menu">☰</button>
+    <div>
+      <div class="brand">CASH<span>ORA</span></div>
+      <div class="header-sub">Watch Ads & Earn</div>
+    </div>
+    <div class="header-spacer"></div>
+    <div class="header-icon">▶</div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-badge">✦ CASHORA REWARDS</div>
+    <h1>Watch Ads.<br><span>Earn Tokens.</span></h1>
+    <p>Watch available advertisements and collect rewards directly into your CASHORA wallet.</p>
+    <div class="hero-bottom">
+      <div class="hero-note">
+        Daily limit: <strong>All Active Ads</strong><br>
+        Reward: <strong>0.20 Tokens per Ad</strong>
+      </div>
+      <div class="hero-play">📺</div>
+    </div>
+  </section>
+
+  <section class="wallet">
+    <div class="wallet-top">
+      <div class="wallet-label">
+        <div class="wallet-icon">💰</div>
+        <div>
+          <div>Wallet Balance</div>
+          <div style="font-size:10px;color:#999;margin-top:4px">Your current balance</div>
+        </div>
+      </div>
+      <div class="live">● LIVE BALANCE</div>
+    </div>
+    <div class="balance" id="walletBalance">0 Tokens</div>
+    <div class="usd">USD Value: <strong id="walletUsd">$0.0000</strong></div>
+    <div class="wallet-footer">
+      <span>Ad rewards</span>
+      <strong>Added to your wallet</strong>
+    </div>
+  </section>
+
+  <section class="summary">
+    <div class="summary-top">
+      <div class="summary-title">📊 Today's Progress</div>
+      <div class="summary-date" id="todayLabel"></div>
+    </div>
+    <div class="progress-number">
+      <span id="completedCount">0</span>
+      <small>/ <span id="totalAdsCount">0</span> Ads completed</small>
+    </div>
+    <div class="track">
+      <div class="fill" id="progressFill"></div>
+    </div>
+    <div class="summary-bottom">
+      <span id="remainingText">Loading Ads...</span>
+      <span class="reward-text">0.20 Tokens / Ad</span>
+    </div>
+  </section>
+
+  <div id="status" class="status" role="status" aria-live="polite"></div>
+
+  <div class="section-heading">
+    <div>
+      <h2>Available Ads</h2>
+      <p>Choose an advertisement</p>
+    </div>
+    <div class="available" id="availableBadge">Loading...</div>
+  </div>
+
+  <div id="adsArea">
+    <div class="loading">Loading advertisements...</div>
+  </div>
+
+  <div class="footer-note">
+    <strong>Daily Ad Rewards</strong><br>
+    Complete all currently active advertisements.
+    Each advertisement can earn a reward once per day.
+  </div>
+
+</main>
+
+<nav class="bottom-nav">
+  <a href="dashboard.html">
+    <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5.5 9.5V21h13V9.5"></path><path d="M9 21v-7h6v7"></path></svg>
+    <span>Home</span>
+  </a>
+  <a href="tasks.html">
+    <svg viewBox="0 0 24 24"><path d="m3 6 2 2 4-4"></path><path d="M12 6h9"></path><path d="m3 16 2 2 4-4"></path><path d="M12 16h9"></path><path d="M12 11h9"></path></svg>
+    <span>My Tasks</span>
+  </a>
+  <a href="wallet.html">
+    <svg viewBox="0 0 24 24"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4H20v16H5.5A2.5 2.5 0 0 1 3 17.5z"></path><path d="M3 7h15a2 2 0 0 1 2 2v2"></path><path d="M16 13h5"></path><path d="M17 13v.01"></path></svg>
+    <span>Wallet</span>
+  </a>
+  <a href="watch-ads.html" class="active" aria-current="page">
+    <svg viewBox="0 0 24 24"><path d="m13 2 1 4"></path><path d="m19 5-2 3"></path><path d="m22 11-4 1"></path><path d="M3 3l17 10-7 2-3 7z"></path></svg>
+    <span>PTC</span>
+  </a>
+  <a href="account.html">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4"></circle><path d="M3.5 21a8.5 8.5 0 0 1 17 0"></path></svg>
+    <span>Account</span>
+  </a>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* SUPABASE CONFIG */
+const SUPABASE_URL = "https://zsitqabyplglcppvuetj.supabase.co";
+const SUPABASE_KEY = "sb_publishable_NbGpP3kHSfLH9Yqjd_EgDw_mITmJJ_Z";
+
+const client = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+/* REWARD SETTINGS */
+const TOKENS_PER_USD = 1000;
+const REWARD_TOKENS = 0.20;
+const REWARD_AMOUNT = 0.0002;
+
+let currentUser = null;
+let activeAds = [];
+let completedAds = [];
+let processingAd = null;
+let lastKnownDate = getSriLankaDate();
+
+/* SIDEBAR */
+const sidebar = document.getElementById("sidebar");
+const overlay = document.getElementById("overlay");
+
+function openSidebar(){
+  sidebar.classList.add("open");
+  overlay.classList.add("show");
+}
+function closeSidebar(){
+  sidebar.classList.remove("open");
+  overlay.classList.remove("show");
+}
+document.getElementById("menuBtn").addEventListener("click",openSidebar);
+document.getElementById("closeMenu").addEventListener("click",closeSidebar);
+overlay.addEventListener("click",closeSidebar);
+
+/* TOAST */
+function toast(message){
+  const el = document.getElementById("toast");
+  el.textContent = message;
+  el.style.display = "block";
+  setTimeout(()=>el.style.display="none",2500);
+}
+
+/* SRI LANKA DATE */
+function getSriLankaDate(){
+  const parts = new Intl.DateTimeFormat("en-CA",{
+    timeZone:"Asia/Colombo",
+    year:"numeric",
+    month:"2-digit",
+    day:"2-digit"
+  }).formatToParts(new Date());
+
+  const y = parts.find(p=>p.type==="year").value;
+  const m = parts.find(p=>p.type==="month").value;
+  const d = parts.find(p=>p.type==="day").value;
+  return `${y}-${m}-${d}`;
+}
+
+function updateTodayLabel(){
+  document.getElementById("todayLabel").textContent =
+    new Intl.DateTimeFormat("en-LK",{
+      timeZone:"Asia/Colombo",
+      day:"numeric",
+      month:"short",
+      year:"numeric"
+    }).format(new Date());
+}
+
+/* STATUS */
+function showStatus(message,type="info"){
+  const el = document.getElementById("status");
+  el.textContent = message;
+  el.className = "status " + type;
+}
+
+/* SAFE HTML */
+function escapeHTML(value){
+  return String(value ?? "").replace(/[&<>"']/g,char=>({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#039;"
+  })[char]);
+}
+
+/* AUTH */
+async function loadUser(){
+  const {data,error} = await client.auth.getUser();
+
+  if(error || !data?.user){
+    showLoginBox();
+    return false;
+  }
+
+  currentUser = data.user;
+  return true;
+}
+
+function showLoginBox(){
+  document.getElementById("adsArea").innerHTML = `
+    <div class="login-box">
+      <div class="empty-icon">🔐</div>
+      <h3>Login Required</h3>
+      <p style="color:#aaa;font-size:12px;line-height:1.7;margin-top:8px">
+        Please log in to watch advertisements and earn Tokens.
+      </p>
+      <a href="index.html" class="login-btn">Login to Continue →</a>
+    </div>`;
+}
+
+/* WALLET */
+async function loadWallet(){
+  if(!currentUser) return;
+
+  const {data,error} = await client
+    .from("wallets")
+    .select("tokens")
+    .eq("user_id",currentUser.id)
+    .maybeSingle();
+
+  if(error){
+    console.error("Wallet error:",error);
+    showStatus("Could not load wallet balance.","error");
+    return;
+  }
+
+  const rawTokens = Number(data?.tokens || 0);
+  const tokens = Number.isFinite(rawTokens) ? rawTokens : 0;
+  const usd = tokens / TOKENS_PER_USD;
+
+  document.getElementById("walletBalance").textContent =
+    tokens.toLocaleString("en-US",{
+      minimumFractionDigits:0,
+      maximumFractionDigits:2
+    }) + " Tokens";
+
+  document.getElementById("walletUsd").textContent = "$" + usd.toFixed(4);
+}
+
+/* LOAD ACTIVE ADS FROM ADMIN PANEL */
+async function loadAds(){
+  if(!currentUser) return;
+
+  const {data,error} = await client
+    .from("ads")
+    .select("id,title,ad_url,is_active,sort_order,created_at")
+    .eq("is_active",true)
+    .order("sort_order",{ascending:true})
+    .order("created_at",{ascending:true});
+
+  if(error){
+    console.error("Ads loading error:",error);
+    document.getElementById("adsArea").innerHTML = `
+      <div class="empty">
+        <div class="empty-icon">⚠️</div>
+        <h3>Could Not Load Ads</h3>
+        <p>Please refresh the page or try again later.</p>
+      </div>`;
+    showStatus("Could not load advertisements: "+error.message,"error");
+    return false;
+  }
+
+  activeAds = (data || []).filter(ad=>
+    ad.is_active === true &&
+    ad.ad_url &&
+    Number.isSafeInteger(Number(ad.id))
+  );
+
+  return true;
+}
+
+/* LOAD COMPLETED ADS USING ADMIN AD ID */
+async function loadCompletedAds(){
+  if(!currentUser) return;
+
+  const today = getSriLankaDate();
+
+  const {data,error} = await client
+    .from("ad_watch_rewards")
+    .select("ad_id,watch_date")
+    .eq("user_id",currentUser.id)
+    .eq("watch_date",today)
+    .not("ad_id","is",null);
+
+  if(error){
+    console.error("Completed ads error:",error);
+    showStatus("Could not load today's completed Ads: "+error.message,"error");
+    return;
+  }
+
+  completedAds = [...new Set(
+    (data || []).map(row=>String(row.ad_id))
+  )];
+
+  updateUI();
+}
+
+/* PROGRESS */
+function getCompletedActiveCount(){
+  const activeIds = new Set(activeAds.map(ad=>String(ad.id)));
+  return completedAds.filter(id=>activeIds.has(String(id))).length;
+}
+
+function updateProgress(){
+  const total = activeAds.length;
+  const count = getCompletedActiveCount();
+  const remaining = Math.max(0,total-count);
+  const percentage = total > 0 ? (count/total)*100 : 0;
+
+  document.getElementById("completedCount").textContent = count;
+  document.getElementById("totalAdsCount").textContent = total;
+  document.getElementById("progressFill").style.width = percentage+"%";
+
+  document.getElementById("remainingText").textContent =
+    total === 0 ? "No active Ads available" :
+    remaining > 0 ? remaining+" Ads remaining today" :
+    "All active Ads completed!";
+
+  document.getElementById("availableBadge").textContent =
+    remaining+" Available";
+}
+
+/* RENDER ADS */
+function updateUI(){
+  const area = document.getElementById("adsArea");
+  updateProgress();
+
+  if(activeAds.length===0){
+    area.innerHTML = `
+      <div class="empty">
+        <div class="empty-icon">📺</div>
+        <h3>No Ads Available</h3>
+        <p>There are no active advertisements right now. Please check again later.</p>
+      </div>`;
+    return;
+  }
+
+  const remainingAds = activeAds.filter(ad=>
+    !completedAds.includes(String(ad.id))
+  );
+
+  if(remainingAds.length===0){
+    area.innerHTML = `
+      <div class="empty">
+        <div class="empty-icon">🏆</div>
+        <h3>All Ads Completed!</h3>
+        <p style="margin-top:8px">
+          Excellent work! You have completed all currently active Ads today.
+          Come back tomorrow for more rewards.
+        </p>
+      </div>`;
+    return;
+  }
+
+  let html = '<div class="ads-list">';
+
+  remainingAds.forEach(ad=>{
+    const id = escapeHTML(ad.id);
+    const title = escapeHTML(ad.title || "Advertisement");
+
+    html += `
+      <article class="ad-card">
+        <div class="ad-top">
+          <div class="ad-icon">▶</div>
+          <div class="ad-main">
+            <div class="ad-title">${title}</div>
+            <div class="ad-desc">Open the advertisement to continue</div>
+          </div>
+          <div class="reward">
+            <strong>0.20</strong>
+            <small>TOKENS</small>
+          </div>
+        </div>
+        <button class="watch-btn" data-ad-id="${id}">
+          ▶ &nbsp; Watch Ad & Earn
+        </button>
+      </article>`;
+  });
+
+  html += "</div>";
+  area.innerHTML = html;
+
+  area.querySelectorAll("[data-ad-id]").forEach(button=>{
+    button.addEventListener("click",()=>{
+      watchAd(button.dataset.adId,button);
+    });
+  });
+}
+
+/* WATCH AD */
+async function watchAd(adId,button){
+  if(!currentUser){
+    showLoginBox();
+    return;
+  }
+
+  if(processingAd!==null) return;
+
+  const ad = activeAds.find(item=>String(item.id)===String(adId));
+
+  if(!ad){
+    showStatus("This advertisement is no longer available.","error");
+    await refreshAdsAndProgress();
+    return;
+  }
+
+  if(completedAds.includes(String(ad.id))){
+    showStatus("You have already completed this Ad today.","error");
+    return;
+  }
+
+  if(!ad.ad_url){
+    showStatus("This advertisement has no valid URL.","error");
+    return;
+  }
+
+  processingAd = String(ad.id);
+
+  if(button){
+    button.disabled = true;
+    button.textContent = "Opening Ad...";
+  }
+
+  /*
+    Important:
+    Opening an advertisement link does not verify that a user
+    watched the advertisement to completion.
+    The RPC prevents duplicate rewards and checks active Ads,
+    but it does not independently verify an external ad view.
+  */
+
+  const adWindow = window.open(ad.ad_url,"_blank");
+
+  if(!adWindow){
+    processingAd = null;
+    if(button){
+      button.disabled = false;
+      button.textContent = "▶  Watch Ad & Earn";
+    }
+    showStatus("Popup blocked. Please allow pop-ups and try again.","error");
+    return;
+  }
+
+  try{
+    const {data,error} = await client.rpc("watch_ad_and_earn",{
+      p_ad_id: Number(ad.id)
+    });
+
+    if(error){
+      console.error("Reward RPC error:",error);
+      showStatus("Reward processing failed: "+error.message,"error");
+      await refreshAdsAndProgress();
+      return;
+    }
+
+    if(data && data.success===true){
+      if(!completedAds.includes(String(ad.id))){
+        completedAds.push(String(ad.id));
+      }
+
+      updateUI();
+      await loadWallet();
+
+      showStatus(
+        data.message || "Congratulations! You earned 0.20 Tokens.",
+        "success"
+      );
+    }else{
+      showStatus(
+        data?.message || "The reward could not be processed.",
+        "error"
+      );
+      await refreshAdsAndProgress();
+    }
+
+  }catch(error){
+    console.error("Watch ad error:",error);
+    showStatus(error.message || "Something went wrong.","error");
+
+  }finally{
+    processingAd = null;
+    updateUI();
+  }
+}
+
+/* REFRESH DATA */
+async function refreshAdsAndProgress(){
+  await loadAds();
+  await loadCompletedAds();
+  await loadWallet();
+}
+
+/* LOGOUT */
+async function logout(){
+  const confirmed = confirm("Are you sure you want to logout?");
+  if(!confirmed) return;
+
+  const {error} = await client.auth.signOut();
+
+  if(error){
+    showStatus("Logout failed. Please try again.","error");
+    return;
+  }
+
+  window.location.href = "index.html";
+}
+
+document.getElementById("logoutBtn").addEventListener("click",logout);
+
+/* DAILY RESET */
+function checkNewDay(){
+  const today = getSriLankaDate();
+
+  if(today!==lastKnownDate){
+    lastKnownDate = today;
+    completedAds = [];
+
+    updateTodayLabel();
+
+    refreshAdsAndProgress();
+
+    showStatus(
+      "A new day has started! Your Ads have refreshed.",
+      "success"
+    );
+  }
+}
+
+setInterval(checkNewDay,30000);
+
+/* REFRESH WHEN USER RETURNS */
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible"){
+    checkNewDay();
+
+    if(currentUser){
+      refreshAdsAndProgress();
+    }
+  }
+});
+
+/* INITIALIZE */
+async function initialize(){
+  updateTodayLabel();
+
+  const loggedIn = await loadUser();
+  if(!loggedIn) return;
+
+  await loadAds();
+  await loadCompletedAds();
+  await loadWallet();
+}
+
+initialize();
+</script>
+
+</body>
+</html>
