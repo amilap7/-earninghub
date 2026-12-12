@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090909">
+<title>CASHORA - Campaign Payment</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --bg:#090909;--surface:#151515;--surface2:#1d1d1d;
+  --border:#303030;--red:#ed303b;--red2:#ff626b;
+  --text:#f5f5f5;--muted:#aaa;--green:#65e69a;
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif}
+body{min-height:100vh;background:radial-gradient(ellipse at top,rgba(130,20,30,.18),transparent 45%),var(--bg);color:var(--text)}
+button,input{font:inherit}
+.app{max-width:580px;margin:auto;padding:0 16px 35px}
+.navbar{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:16px 0;margin-bottom:23px;background:rgba(9,9,9,.94);border-bottom:1px solid var(--border)}
+.brand{font-size:21px;font-weight:900;color:white;text-decoration:none}
+.brand span{color:var(--red)}
+.nav-link{padding:10px 12px;border:1px solid var(--border);border-radius:10px;color:white;text-decoration:none;font-size:12px}
+h1{font-size:30px;line-height:1.2;margin-bottom:10px}
+h1 span{color:var(--red)}
+.subtitle{color:var(--muted);font-size:13px;line-height:1.7;margin-bottom:22px}
+.card{padding:19px;margin-bottom:15px;background:var(--surface);border:1px solid var(--border);border-radius:17px}
+.card h2{font-size:17px;margin-bottom:15px}
+.info{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #292929;font-size:13px}
+.info:last-child{border:0;padding-bottom:0}
+.info span:first-child{color:var(--muted)}
+.info span:last-child{text-align:right;overflow-wrap:anywhere;font-weight:700}
+.amount{padding:22px;border:1px solid rgba(237,48,59,.4);border-radius:17px;background:linear-gradient(130deg,#321317,#171010);margin-bottom:15px}
+.amount small{color:#ccc;font-size:12px}
+.amount strong{display:block;color:#ff777e;font-size:39px;margin-top:9px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--surface2);padding:14px;border-radius:12px}
+.stat small{display:block;color:var(--muted);font-size:11px;margin-bottom:8px}
+.stat strong{font-size:18px;overflow-wrap:anywhere}
+.green{color:var(--green)}.red{color:var(--red2)}
+.bank-row{padding:12px 0;border-bottom:1px solid #303030}
+.bank-row:last-child{border:0}
+.bank-row small{display:block;color:var(--muted);font-size:11px;margin-bottom:6px}
+.bank-row strong{font-size:14px;overflow-wrap:anywhere}
+.copy{float:right;border:1px solid #444;background:#242424;color:white;padding:5px 9px;border-radius:7px;font-size:11px}
+.notice{padding:13px;border-radius:11px;background:#241b0d;border:1px solid #59421d;color:#f2d18c;font-size:12px;line-height:1.7;margin-top:13px}
+.message{display:none;padding:13px;margin-bottom:15px;border-radius:11px;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.message.success{display:block;background:#10291b;color:#8af0b0;border:1px solid #245d3a}
+.message.error{display:block;background:#301417;color:#ff9da3;border:1px solid #713037}
+.message.info{display:block;background:#15243a;color:#b8d4ff;border:1px solid #294a78}
+input[type=file]{width:100%;padding:13px;background:#202020;border:1px solid #444;border-radius:10px;color:#ddd;font-size:12px}
+button.submit{width:100%;padding:15px;margin-top:17px;border:0;border-radius:11px;background:var(--red);color:white;font-weight:800;cursor:pointer}
+button.submit:disabled{opacity:.45;cursor:not-allowed}
+.muted{color:var(--muted);font-size:12px;line-height:1.7;margin-top:10px}
+.loading{text-align:center;padding:55px 10px;color:var(--muted)}
+.hidden{display:none!important}
+.footer{text-align:center;color:#777;font-size:11px;padding:20px 0}
+@media(max-width:380px){h1{font-size:26px}.amount strong{font-size:34px}.card{padding:15px}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<nav class="navbar">
+  <a class="brand" href="dashboard.html">CASH<span>ORA</span></a>
+  <a class="nav-link" href="dashboard.html">Dashboard</a>
+</nav>
+
+<div id="loading" class="loading">Loading campaign payment details...</div>
+
+<main id="content" class="hidden">
+  <h1>Complete your<br><span>campaign payment.</span></h1>
+  <p class="subtitle">Make a bank transfer and upload your payment receipt. Our admin team will verify your payment.</p>
+
+  <div id="message" class="message" role="status" aria-live="polite"></div>
+
+  <section class="card">
+    <h2>Campaign Details</h2>
+    <div class="info"><span>Campaign</span><span id="campaignTitle">—</span></div>
+    <div class="info"><span>Platform</span><span id="campaignPlatform">—</span></div>
+    <div class="info"><span>Task Type</span><span id="campaignTask">—</span></div>
+    <div class="info"><span>Status</span><span id="campaignStatus">—</span></div>
+  </section>
+
+  <section class="amount">
+    <small>TOTAL CAMPAIGN PAYMENT</small>
+    <strong id="totalAmount">$0.00</strong>
+    <p class="muted">Payment amount in USD. Transfer the equivalent amount in Sri Lankan Rupees using the agreed exchange rate.</p>
+  </section>
+
+  <section class="card">
+    <h2>Budget Breakdown</h2>
+    <div class="grid">
+      <div class="stat"><small>Task Budget · 70%</small><strong class="green" id="taskBudget">$0.00</strong></div>
+      <div class="stat"><small>CASHORA Revenue · 30%</small><strong class="red" id="platformRevenue">$0.00</strong></div>
+      <div class="stat"><small>Reward Per Task</small><strong id="taskReward">$0.10</strong></div>
+      <div class="stat"><small>Task Capacity</small><strong id="taskCapacity">0</strong></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Bank Transfer Details</h2>
+    <p class="muted" style="margin:0 0 14px">Transfer the payment to the CASHORA bank account below.</p>
+
+    <!-- REPLACE THESE PLACEHOLDERS WITH YOUR REAL BANK DETAILS -->
+    <div class="bank-row">
+      <small>Bank Name</small>
+      <strong id="bankName">Commercial bank</strong>
+    </div>
+    <div class="bank-row">
+      <small>Account Name</small>
+      <strong id="accountName">AMILA PRIYADARSHANA </strong>
+    </div>
+    <div class="bank-row">
+      <small>Account Number</small>
+      <strong id="accountNumber">8024297284</strong>
+      <button class="copy" onclick="copyText('accountNumber')">Copy</button>
+    </div>
+    <div class="bank-row">
+      <small>Branch</small>
+      <strong id="bankBranch">Hikkaduwa</strong>
+    </div>
+    <div class="notice">
+      Important: Confirm the account details before transferring. Keep your bank receipt. Do not upload a receipt for a transfer that has not been completed.
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Upload Payment Receipt</h2>
+    <p class="muted" style="margin:0 0 14px">Upload a clear image or PDF of your completed bank transfer receipt.</p>
+
+    <input type="file" id="receiptFile" accept="image/jpeg,image/png,image/webp,application/pdf">
+
+    <p class="muted">Accepted formats: JPG, PNG, WEBP, PDF. Maximum file size: 5 MB.</p>
+
+    <button id="submitButton" class="submit" type="button" disabled>
+      Submit Payment Receipt
+    </button>
+
+    <p class="muted" style="text-align:center">
+      Your campaign will remain inactive until an admin verifies your payment.
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>Payment Status</h2>
+    <div class="info"><span>Payment status</span><span id="paymentStatus">Not submitted</span></div>
+    <p class="muted" id="paymentNote">After submitting your receipt, wait for admin verification.</p>
+  </section>
+</main>
+
+<footer class="footer">CASHORA · Secure Campaign Payments</footer>
+</div>
+
+<script>
+"use strict";
+
+const SUPABASE_URL = "https://zsitqabyplglcppvuetj.supabase.co";
+const SUPABASE_KEY = "sb_publishable_NbGpP3kHSfLH9Yqjd_EgDw_mITmJJ_Z";
+const BUCKET = "campaign-payment-receipts";
+const TASK_REWARD_DEFAULT = 0.10;
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let currentUser = null;
+let currentCampaign = null;
+let existingPayment = null;
+let submitting = false;
+
+const $ = id => document.getElementById(id);
+
+function money(value){
+  const n = Number(value);
+  return Number.isFinite(n) ? "$" + n.toFixed(2) : "$0.00";
+}
+
+function showMessage(text,type="error"){
+  $("message").textContent = text;
+  $("message").className = "message " + type;
+}
+
+function hideMessage(){
+  $("message").textContent = "";
+  $("message").className = "message";
+}
+
+function showContent(){
+  $("loading").classList.add("hidden");
+  $("content").classList.remove("hidden");
+}
+
+function getCampaignId(){
+  const params = new URLSearchParams(location.search);
+  return params.get("id") || sessionStorage.getItem("cashora_campaign_id") ||
+         sessionStorage.getItem("earninghub_campaign_id");
+}
+
+function getTotal(c){
+  const total = Number(c.total_payment);
+  if(c.total_payment != null && Number.isFinite(total) && total > 0) return total;
+  return Number(c.budget || 0);
+}
+
+async function loadPage(){
+  try{
+    const {data:sessionData,error:sessionError} = await db.auth.getSession();
+    if(sessionError) throw sessionError;
+
+    currentUser = sessionData.session?.user;
+    if(!currentUser){
+      location.href = "login.html";
+      return;
+    }
+
+    const campaignId = getCampaignId();
+    if(!campaignId) throw new Error("Campaign ID is missing. Open this page from your campaign.");
+
+    const {data:c,error} = await db.from("campaigns")
+      .select("id,creator_id,title,description,platform,task_type,target_url,reward,budget,total_payment,task_budget,platform_revenue,task_reward,task_capacity,completed_tasks,status,created_at")
+      .eq("id",campaignId)
+      .eq("creator_id",currentUser.id)
+      .maybeSingle();
+
+    if(error) throw error;
+    if(!c) throw new Error("Campaign not found or you do not have permission to view it.");
+
+    currentCampaign = c;
+    sessionStorage.setItem("cashora_campaign_id",c.id);
+    displayCampaign(c);
+    await loadPaymentStatus();
+    showContent();
+
+  }catch(error){
+    showContent();
+    showMessage(error.message || "Unable to load payment details.","error");
+    $("submitButton").disabled = true;
+  }
+}
+
+function displayCampaign(c){
+  const total = getTotal(c);
+  const taskBudget = c.task_budget == null ? total * .70 : Number(c.task_budget);
+  const revenue = c.platform_revenue == null ? total * .30 : Number(c.platform_revenue);
+  const reward = Number(c.task_reward ?? c.reward ?? TASK_REWARD_DEFAULT);
+  const capacity = c.task_capacity == null ? Math.floor(taskBudget/reward) : Number(c.task_capacity);
+
+  $("campaignTitle").textContent = c.title || "—";
+  $("campaignPlatform").textContent = c.platform || "—";
+  $("campaignTask").textContent = String(c.task_type || "—").replaceAll("_"," ");
+  $("campaignStatus").textContent = c.status || "—";
+  $("totalAmount").textContent = money(total);
+  $("taskBudget").textContent = money(taskBudget);
+  $("platformRevenue").textContent = money(revenue);
+  $("taskReward").textContent = money(reward);
+  $("taskCapacity").textContent = Number.isFinite(capacity) ? capacity : "—";
+}
+
+async function loadPaymentStatus(){
+  const {data,error} = await db.from("campaign_payments")
+    .select("id,amount,payment_method,receipt_url,status,admin_note,created_at")
+    .eq("campaign_id",currentCampaign.id)
+    .eq("creator_id",currentUser.id)
+    .order("created_at",{ascending:false})
+    .limit(1);
+
+  if(error) throw error;
+
+  existingPayment = data && data.length ? data[0] : null;
+
+  if(!existingPayment){
+    $("paymentStatus").textContent = "Not submitted";
+    $("paymentNote").textContent = "Upload your bank transfer receipt to submit your payment.";
+    $("submitButton").disabled = currentCampaign.status !== "pending_payment";
+    if(currentCampaign.status !== "pending_payment"){
+      $("submitButton").disabled = true;
+      showMessage("This campaign is not currently accepting payment submissions.","info");
+    }
+    return;
+  }
+
+  $("paymentStatus").textContent = existingPayment.status || "Unknown";
+  $("paymentNote").textContent = existingPayment.admin_note || "Your payment record has been submitted.";
+
+  if(existingPayment.status === "pending" || existingPayment.status === "payment_review"){
+    $("submitButton").disabled = true;
+    $("submitButton").textContent = "Receipt Submitted - Awaiting Review";
+    showMessage("Your receipt has already been submitted. Please wait for admin verification. Do not pay again.","info");
+  }else if(existingPayment.status === "approved"){
+    $("submitButton").disabled = true;
+    $("submitButton").textContent = "Payment Approved";
+    showMessage("Your payment has been approved.","success");
+  }else if(existingPayment.status === "rejected"){
+    $("submitButton").disabled = false;
+    $("submitButton").textContent = "Submit New Receipt";
+    showMessage("Your previous payment was rejected. Check the admin note and submit a new receipt if needed.","error");
+  }else{
+    $("submitButton").disabled = true;
+    $("submitButton").textContent = "Payment Status: " + existingPayment.status;
+  }
+}
+
+$("receiptFile").addEventListener("change",()=>{
+  if(!currentCampaign || submitting) return;
+  const file = $("receiptFile").files[0];
+  if(!file) return;
+
+  const allowed = ["image/jpeg","image/png","image/webp","application/pdf"];
+  if(!allowed.includes(file.type)){
+    $("receiptFile").value = "";
+    showMessage("Please select a JPG, PNG, WEBP or PDF receipt.","error");
+    return;
+  }
+  if(file.size > 5 * 1024 * 1024){
+    $("receiptFile").value = "";
+    showMessage("Receipt file must be 5 MB or smaller.","error");
+    return;
+  }
+  hideMessage();
+});
+
+$("submitButton").addEventListener("click",submitReceipt);
+
+async function submitReceipt(){
+  if(submitting) return;
+  hideMessage();
+
+  if(!currentUser || !currentCampaign){
+    showMessage("Your session or campaign details are missing. Reload this page.","error");
+    return;
+  }
+
+  if(currentCampaign.status !== "pending_payment"){
+    showMessage("This campaign is not currently accepting payment receipts.","error");
+    return;
+  }
+
+  if(existingPayment && ["pending","payment_review","approved"].includes(existingPayment.status)){
+    showMessage("A payment record already exists. Please check its status before submitting again.","info");
+    return;
+  }
+
+  const file = $("receiptFile").files[0];
+  if(!file){
+    showMessage("Please choose your bank transfer receipt first.","error");
+    return;
+  }
+
+  const allowed = ["image/jpeg","image/png","image/webp","application/pdf"];
+  if(!allowed.includes(file.type) || file.size > 5*1024*1024){
+    showMessage("Choose a JPG, PNG, WEBP or PDF file up to 5 MB.","error");
+    return;
+  }
+
+  submitting = true;
+  $("submitButton").disabled = true;
+  $("submitButton").textContent = "Uploading receipt...";
+
+  let uploadedPath = null;
+
+  try{
+    const total = getTotal(currentCampaign);
+    if(!Number.isFinite(total) || total <= 0) throw new Error("Invalid campaign payment amount.");
+
+    const extension = file.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g,"");
+    const safeExtension = extension || "file";
+    const path = `${currentUser.id}/${currentCampaign.id}/${Date.now()}.${safeExtension}`;
+
+    const {data:uploadData,error:uploadError} = await db.storage
+      .from(BUCKET)
+      .upload(path,file,{upsert:false,contentType:file.type});
+
+    if(uploadError) throw uploadError;
+    uploadedPath = uploadData.path;
+
+    $("submitButton").textContent = "Saving payment record...";
+
+    const {error:insertError} = await db.from("campaign_payments").insert({
+      campaign_id: currentCampaign.id,
+      creator_id: currentUser.id,
+      amount: total,
+      payment_method: "bank_transfer",
+      receipt_url: uploadedPath,
+      status: "pending"
+    });
+
+    if(insertError) throw insertError;
+
+    $("paymentStatus").textContent = "pending";
+    $("paymentNote").textContent = "Your bank transfer receipt is waiting for admin review.";
+    $("submitButton").textContent = "Receipt Submitted - Awaiting Review";
+    $("receiptFile").value = "";
+    showMessage("Receipt uploaded successfully! Your payment is now pending admin review. Your campaign will activate only after approval.","success");
+
+    existingPayment = {status:"pending"};
+
+  }catch(error){
+    console.error(error);
+
+    if(uploadedPath){
+      const {error:removeError} = await db.storage.from(BUCKET).remove([uploadedPath]);
+      if(removeError) console.error("Could not remove unused receipt:",removeError);
+    }
+
+    $("submitButton").disabled = false;
+    $("submitButton").textContent = "Submit Payment Receipt";
+    showMessage(error.message || "Could not submit your receipt. Please try again.","error");
+
+  }finally{
+    submitting = false;
+    if(existingPayment && existingPayment.status === "pending"){
+      $("submitButton").disabled = true;
+    }
+  }
+}
+
+function copyText(id){
+  const text = $(id).textContent.trim();
+  if(!text || text.startsWith("YOUR ")){
+    showMessage("Please configure the bank details in the page code first.","error");
+    return;
+  }
+  navigator.clipboard.writeText(text)
+    .then(()=>showMessage("Copied to clipboard.","success"))
+    .catch(()=>showMessage("Could not copy. Please copy it manually.","error"));
+}
+
+loadPage();
+</script>
+</body>
+</html>
