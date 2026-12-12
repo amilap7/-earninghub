@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090909">
+  <title>My Account | CASHORA</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      background: #090909;
+      color: #fff;
+      min-height: 100vh;
+      padding-bottom: 85px;
+    }
+
+    :root {
+      --red: #ed2525;
+      --dark-red: #790d18;
+      --card: #171313;
+      --border: rgba(255, 45, 55, .22);
+      --muted: #aaa;
+    }
+
+    header {
+      height: 66px;
+      padding: 0 17px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #100d0e;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .menu-btn {
+      border: 0;
+      background: transparent;
+      color: white;
+      font-size: 28px;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: .5px;
+    }
+
+    .brand img {
+      width: 35px;
+      height: 35px;
+      object-fit: contain;
+    }
+
+    .brand span {
+      color: var(--red);
+    }
+
+    .header-label {
+      font-size: 12px;
+      color: #aaa;
+    }
+
+    /* Sidebar */
+    .sidebar-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.7);
+      z-index: 29;
+      display: none;
+    }
+
+    .sidebar-overlay.show {
+      display: block;
+    }
+
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: -290px;
+      width: 275px;
+      height: 100%;
+      background: #120e0f;
+      border-right: 1px solid var(--border);
+      z-index: 30;
+      transition: left .3s ease;
+      padding: 22px 15px;
+      overflow-y: auto;
+    }
+
+    .sidebar.open {
+      left: 0;
+    }
+
+    .sidebar-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+
+    .sidebar-logo {
+      font-size: 22px;
+      font-weight: 800;
+    }
+
+    .sidebar-logo span {
+      color: var(--red);
+    }
+
+    .close-menu {
+      background: transparent;
+      color: white;
+      border: 0;
+      font-size: 28px;
+      cursor: pointer;
+    }
+
+    .menu-title {
+      color: #888;
+      font-size: 11px;
+      letter-spacing: 1.5px;
+      margin: 15px 10px;
+    }
+
+    .sidebar a,
+    .sidebar button {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: 14px 13px;
+      margin-bottom: 6px;
+      border-radius: 10px;
+      text-decoration: none;
+      color: #ddd;
+      background: transparent;
+      border: 0;
+      font-size: 14px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .sidebar a:hover,
+    .sidebar button:hover,
+    .sidebar a.active {
+      background: linear-gradient(90deg, #551018, #261013);
+      color: white;
+    }
+
+    .sidebar a.active {
+      border-left: 3px solid var(--red);
+    }
+
+    .menu-icon {
+      width: 23px;
+      text-align: center;
+      font-size: 18px;
+    }
+
+    /* Main */
+    .container {
+      width: 100%;
+      max-width: 650px;
+      margin: auto;
+      padding: 22px 16px;
+    }
+
+    .page-heading {
+      margin-bottom: 20px;
+    }
+
+    .page-heading h1 {
+      font-size: 25px;
+      margin-bottom: 7px;
+    }
+
+    .page-heading h1 span {
+      color: var(--red);
+    }
+
+    .page-heading p {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .profile-card {
+      background: linear-gradient(145deg, #211315, #120f10 65%);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 25px 18px;
+      text-align: center;
+      box-shadow: 0 0 25px rgba(180, 15, 30, .10);
+      margin-bottom: 20px;
+    }
+
+    .avatar {
+      width: 95px;
+      height: 95px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #8d101d, #f02c38);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 38px;
+      font-weight: bold;
+      overflow: hidden;
+      border: 3px solid rgba(255,255,255,.15);
+      box-shadow: 0 0 20px rgba(237,37,37,.25);
+    }
+
+    .avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .username {
+      font-size: 21px;
+      font-weight: bold;
+      margin-bottom: 7px;
+      overflow-wrap: anywhere;
+    }
+
+    .email {
+      color: #aaa;
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+
+    .account-badge {
+      display: inline-block;
+      margin-top: 14px;
+      padding: 7px 15px;
+      border-radius: 30px;
+      background: rgba(237,37,37,.12);
+      border: 1px solid rgba(237,37,37,.35);
+      color: #ff666d;
+      font-size: 11px;
+      font-weight: bold;
+      letter-spacing: .5px;
+    }
+
+    .section-title {
+      font-size: 17px;
+      margin: 22px 0 13px;
+    }
+
+    .section-title span {
+      color: var(--red);
+    }
+
+    .details-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+
+    .detail-row {
+      padding: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid rgba(255,255,255,.06);
+    }
+
+    .detail-row:last-child {
+      border-bottom: 0;
+    }
+
+    .detail-label {
+      color: #999;
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+
+    .detail-value {
+      color: white;
+      font-size: 13px;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+
+    .copy-btn {
+      background: #4b1118;
+      border: 1px solid #8d1b27;
+      color: #ff777e;
+      padding: 8px 11px;
+      border-radius: 8px;
+      font-size: 11px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .shortcut-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .shortcut {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      background: linear-gradient(145deg, #201416, #151112);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 16px 12px;
+      color: white;
+      text-decoration: none;
+      transition: .2s;
+    }
+
+    .shortcut:hover {
+      border-color: var(--red);
+      transform: translateY(-2px);
+    }
+
+    .shortcut-icon {
+      width: 38px;
+      height: 38px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      background: rgba(237,37,37,.14);
+      font-size: 19px;
+    }
+
+    .shortcut-text strong {
+      display: block;
+      font-size: 12px;
+      margin-bottom: 5px;
+    }
+
+    .shortcut-text small {
+      color: #999;
+      font-size: 10px;
+    }
+
+    .logout-main {
+      width: 100%;
+      padding: 14px;
+      border: 1px solid #9b202b;
+      background: linear-gradient(90deg, #6e101b, #a51a27);
+      color: white;
+      border-radius: 11px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      margin: 10px 0 20px;
+    }
+
+    .loading {
+      color: #aaa;
+      text-align: center;
+      padding: 30px 10px;
+      font-size: 13px;
+    }
+
+    .error {
+      color: #ff777e;
+      text-align: center;
+      padding: 20px;
+      font-size: 13px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 95px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #292020;
+      border: 1px solid var(--red);
+      color: white;
+      padding: 11px 18px;
+      border-radius: 9px;
+      font-size: 12px;
+      display: none;
+      z-index: 60;
+      max-width: 90%;
+      text-align: center;
+    }
+
+    /* Bottom navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 70px;
+      background: #100d0e;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      z-index: 15;
+    }
+
+    .bottom-nav a {
+      flex: 1;
+      text-align: center;
+      text-decoration: none;
+      color: #888;
+      font-size: 10px;
+    }
+
+    .bottom-nav a span {
+      display: block;
+      font-size: 19px;
+      margin-bottom: 5px;
+    }
+
+    .bottom-nav a.active {
+      color: #ff4a55;
+    }
+
+    footer {
+      text-align: center;
+      color: #666;
+      font-size: 11px;
+      padding: 10px 0 20px;
+    }
+
+    @media (max-width: 360px) {
+      .shortcut-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .brand {
+        font-size: 18px;
+      }
+
+      .detail-row {
+        padding: 13px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <div class="header-left">
+      <button class="menu-btn" id="menuBtn" aria-label="Open menu">☰</button>
+
+      <div class="brand">
+        <img src="./logo.PNG" alt="CASHORA Logo"
+             onerror="this.style.display='none'">
+        <div>CASH<span>ORA</span></div>
+      </div>
+    </div>
+
+    <div class="header-label">My Account</div>
+  </header>
+
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-head">
+      <div class="sidebar-logo">CASH<span>ORA</span></div>
+      <button class="close-menu" id="closeMenu" aria-label="Close menu">×</button>
+    </div>
+
+    <div class="menu-title">MAIN MENU</div>
+
+    <a href="account.html" class="active">
+      <span class="menu-icon">👤</span> My Account
+    </a>
+
+    <a href="wallet.html">
+      <span class="menu-icon">💰</span> Wallet
+    </a>
+
+    <a href="withdraw.html">
+      <span class="menu-icon">💸</span> Withdraw
+    </a>
+
+    <a href="tasks.html">
+      <span class="menu-icon">📋</span> My Tasks
+    </a>
+
+    <a href="invite.html">
+      <span class="menu-icon">👥</span> Invite & Earn
+    </a>
+
+    <a href="settings.html">
+      <span class="menu-icon">⚙️</span> Settings
+    </a>
+
+    <div class="menu-title">ACCOUNT</div>
+
+    <button id="sidebarLogout">
+      <span class="menu-icon">🚪</span> Logout
+    </button>
+  </aside>
+
+  <main class="container">
+
+    <div class="page-heading">
+      <h1>My <span>Account</span></h1>
+      <p>Manage your CASHORA account information.</p>
+    </div>
+
+    <div id="loading" class="loading">Loading your account...</div>
+    <div id="errorMessage" class="error" style="display:none"></div>
+
+    <div id="accountContent" style="display:none">
+
+      <section class="profile-card">
+        <div class="avatar" id="avatar">U</div>
+        <div class="username" id="profileUsername">User</div>
+        <div class="email" id="profileEmail">Loading...</div>
+        <div class="account-badge">✓ CASHORA MEMBER</div>
+      </section>
+
+      <h2 class="section-title">Account <span>Information</span></h2>
+
+      <section class="details-card">
+
+        <div class="detail-row">
+          <div>
+            <div class="detail-label">Username</div>
+            <div class="detail-value" id="detailUsername">-</div>
+          </div>
+        </div>
+
+        <div class="detail-row">
+          <div>
+            <div class="detail-label">Email Address</div>
+            <div class="detail-value" id="detailEmail">-</div>
+          </div>
+        </div>
+
+        <div class="detail-row">
+          <div style="min-width:0">
+            <div class="detail-label">Account ID</div>
+            <div class="detail-value" id="detailId">-</div>
+          </div>
+          <button class="copy-btn" id="copyIdBtn">COPY ID</button>
+        </div>
+
+        <div class="detail-row">
+          <div>
+            <div class="detail-label">Account Created</div>
+            <div class="detail-value" id="detailCreated">-</div>
+          </div>
+        </div>
+
+      </section>
+
+      <h2 class="section-title">Account <span>Shortcuts</span></h2>
+
+      <section class="shortcut-grid">
+
+        <a href="dashboard.html" class="shortcut">
+          <div class="shortcut-icon">🏠</div>
+          <div class="shortcut-text">
+            <strong>Dashboard</strong>
+            <small>Go to dashboard</small>
+          </div>
+        </a>
+
+        <a href="wallet.html" class="shortcut">
+          <div class="shortcut-icon">💰</div>
+          <div class="shortcut-text">
+            <strong>My Wallet</strong>
+            <small>Check your balance</small>
+          </div>
+        </a>
+
+        <a href="transaction-history.html" class="shortcut">
+          <div class="shortcut-icon">📊</div>
+          <div class="shortcut-text">
+            <strong>Transactions</strong>
+            <small>View transaction history</small>
+          </div>
+        </a>
+
+        <a href="withdraw.html" class="shortcut">
+          <div class="shortcut-icon">💸</div>
+          <div class="shortcut-text">
+            <strong>Withdraw</strong>
+            <small>Withdraw your earnings</small>
+          </div>
+        </a>
+
+      </section>
+
+      <button class="logout-main" id="mainLogout">
+        🚪 Logout from CASHORA
+      </button>
+
+    </div>
+
+    <footer>
+      © 2026 CASHORA. Your Earning Partner.
+    </footer>
+
+  </main>
+
+  <div class="bottom-nav">
+    <a href="dashboard.html">
+      <span>🏠</span>Home
+    </a>
+
+    <a href="create-campaign.html">
+      <span>📢</span>Campaigns
+    </a>
+
+    <a href="earn.html">
+      <span>🎯</span>Earn
+    </a>
+
+    <a href="wallet.html">
+      <span>💰</span>Wallet
+    </a>
+
+    <a href="account.html" class="active">
+      <span>👤</span>Account
+    </a>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // SUPABASE CONFIGURATION
+    const SUPABASE_URL = "https://zsitqabyplglcppvuetj.supabase.co";
+
+    const SUPABASE_KEY =
+      "sb_publishable_NbGpP3kHSfLH9Yqjd_EgDw_mITmJJ_Z";
+
+    const client = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_KEY
+    );
+
+    let currentUserId = "";
+
+    // SIDEBAR
+    const sidebar = document.getElementById("sidebar");
+    const overlay = document.getElementById("sidebarOverlay");
+
+    function openSidebar() {
+      sidebar.classList.add("open");
+      overlay.classList.add("show");
+    }
+
+    function closeSidebar() {
+      sidebar.classList.remove("open");
+      overlay.classList.remove("show");
+    }
+
+    document.getElementById("menuBtn").addEventListener("click", openSidebar);
+    document.getElementById("closeMenu").addEventListener("click", closeSidebar);
+    overlay.addEventListener("click", closeSidebar);
+
+    // TOAST
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.style.display = "block";
+
+      setTimeout(() => {
+        toast.style.display = "none";
+      }, 2500);
+    }
+
+    // SAFE TEXT OUTPUT
+    function setText(id, value) {
+      document.getElementById(id).textContent = value || "-";
+    }
+
+    // LOAD ACCOUNT
+    async function loadAccount() {
+      const loading = document.getElementById("loading");
+      const errorBox = document.getElementById("errorMessage");
+      const content = document.getElementById("accountContent");
+
+      try {
+        const { data: sessionData, error: sessionError } =
+          await client.auth.getSession();
+
+        if (sessionError) throw sessionError;
+
+        const user = sessionData.session?.user;
+
+        if (!user) {
+          window.location.href = "index.html";
+          return;
+        }
+
+        currentUserId = user.id;
+
+        let profile = null;
+
+        const { data: profileData, error: profileError } =
+          await client
+            .from("profiles")
+            .select("username, avatar_url")
+            .eq("id", user.id)
+            .maybeSingle();
+
+        if (profileError) {
+          console.error("Profile loading error:", profileError);
+        } else {
+          profile = profileData;
+        }
+
+        const username =
+          profile?.username ||
+          user.user_metadata?.username ||
+          user.email?.split("@")[0] ||
+          "User";
+
+        const email = user.email || "-";
+
+        setText("profileUsername", username);
+        setText("profileEmail", email);
+
+        setText("detailUsername", username);
+        setText("detailEmail", email);
+        setText("detailId", user.id);
+
+        const createdDate = user.created_at
+          ? new Date(user.created_at).toLocaleDateString("en-US", {
+              year: "numeric",
+              month: "long",
+              day: "numeric"
+            })
+          : "-";
+
+        setText("detailCreated", createdDate);
+
+        const avatar = document.getElementById("avatar");
+
+        if (profile?.avatar_url) {
+          const img = document.createElement("img");
+          img.src = profile.avatar_url;
+          img.alt = "Profile picture";
+
+          img.onerror = () => {
+            avatar.textContent = username.charAt(0).toUpperCase();
+          };
+
+          avatar.textContent = "";
+          avatar.appendChild(img);
+        } else {
+          avatar.textContent = username.charAt(0).toUpperCase();
+        }
+
+        loading.style.display = "none";
+        content.style.display = "block";
+
+      } catch (error) {
+        console.error("Account error:", error);
+
+        loading.style.display = "none";
+        errorBox.style.display = "block";
+        errorBox.textContent =
+          "Unable to load account information. Please refresh and try again.";
+      }
+    }
+
+    // COPY ACCOUNT ID
+    document.getElementById("copyIdBtn").addEventListener("click", async () => {
+      if (!currentUserId) return;
+
+      try {
+        await navigator.clipboard.writeText(currentUserId);
+        showToast("Account ID copied successfully!");
+      } catch (error) {
+        const textArea = document.createElement("textarea");
+        textArea.value = currentUserId;
+        document.body.appendChild(textArea);
+        textArea.select();
+
+        try {
+          document.execCommand("copy");
+          showToast("Account ID copied!");
+        } catch (copyError) {
+          showToast("Unable to copy ID.");
+        }
+
+        textArea.remove();
+      }
+    });
+
+    // LOGOUT
+    async function logout() {
+      const confirmed = confirm("Are you sure you want to logout?");
+
+      if (!confirmed) return;
+
+      const { error } = await client.auth.signOut();
+
+      if (error) {
+        console.error("Logout error:", error);
+        showToast("Logout failed. Please try again.");
+        return;
+      }
+
+      window.location.href = "index.html";
+    }
+
+    document.getElementById("mainLogout").addEventListener("click", logout);
+    document.getElementById("sidebarLogout").addEventListener("click", logout);
+
+    // START
+    loadAccount();
+  </script>
+
+</body>
+</html>
