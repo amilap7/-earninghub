@@ -1,0 +1,280 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CASHORA - Ads Management</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101114;color:#f5f5f5;font-family:Arial,sans-serif}
+header{background:#191a20;padding:18px 16px;border-bottom:1px solid #30313a}
+header h2{margin:0;color:#ff4545}
+header p{margin:6px 0 0;color:#aaa;font-size:13px}
+main{max-width:850px;margin:auto;padding:18px}
+.card{background:#1b1c22;border:1px solid #30313a;border-radius:13px;padding:17px;margin-bottom:17px}
+h3{margin:0 0 15px}
+input{width:100%;padding:13px;margin:7px 0 12px;background:#111217;border:1px solid #393a43;border-radius:8px;color:white;font-size:15px}
+button{border:0;border-radius:8px;padding:11px 15px;font-weight:bold;cursor:pointer}
+.primary{background:#ff4545;color:white;width:100%;font-size:15px}
+.secondary{background:#343640;color:white}
+.delete{background:#842c32;color:white}
+.edit{background:#d69a24;color:#171717}
+.status{font-size:12px;padding:5px 9px;border-radius:20px;background:#174b32;color:#8affb5}
+.off{background:#493b20;color:#ffd77b}
+.ad{padding:14px 0;border-bottom:1px solid #34353d}
+.ad:last-child{border:0}
+.ad-title{font-weight:bold;overflow-wrap:anywhere}
+.ad-url{font-size:12px;color:#aaa;overflow-wrap:anywhere;margin:7px 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.actions button{font-size:12px}
+#message{font-size:13px;margin:12px 0;color:#ffd36b}
+#count{color:#ff6565;font-weight:bold}
+.hidden{display:none}
+small{color:#aaa}
+</style>
+</head>
+<body>
+
+<header>
+  <h2>CASHORA Ads Manager</h2>
+  <p>Admin Panel • Manage Watch Ads</p>
+</header>
+
+<main>
+  <div class="card">
+    <h3>Add New Advertisement</h3>
+    <form id="adForm">
+      <input id="title" type="text" placeholder="Ad title" maxlength="100" required>
+      <input id="adUrl" type="url" placeholder="Ad URL (https://...)" required>
+      <button class="primary" id="saveBtn" type="submit">Add Advertisement</button>
+    </form>
+    <div id="message"></div>
+    <small>Ads added here will be available on the Watch Ads page when Active.</small>
+  </div>
+
+  <div class="card">
+    <h3>All Advertisements (<span id="count">0</span>)</h3>
+    <div id="adsList">Loading advertisements...</div>
+  </div>
+</main>
+
+<script>
+const SUPABASE_URL = "https://zsitqabyplglcppvuetj.supabase.co";
+const SUPABASE_KEY = "sb_publishable_NbGpP3kHSfLH9Yqjd_EgDw_mITmJJ_Z";
+const ADMIN_EMAIL = "earninghubadmin@gmail.com";
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const form = document.getElementById("adForm");
+const titleInput = document.getElementById("title");
+const urlInput = document.getElementById("adUrl");
+const saveBtn = document.getElementById("saveBtn");
+const message = document.getElementById("message");
+const adsList = document.getElementById("adsList");
+const count = document.getElementById("count");
+
+let editingId = null;
+let ads = [];
+
+function showMessage(text, error=false) {
+  message.textContent = text;
+  message.style.color = error ? "#ff7777" : "#ffd36b";
+}
+
+async function checkAdmin() {
+  const { data, error } = await db.auth.getUser();
+
+  if (error || !data.user) {
+    document.body.innerHTML =
+      "<main><div class='card'><h3>Please login first</h3><p>You need an Admin account to access this page.</p></div></main>";
+    return false;
+  }
+
+  if ((data.user.email || "").toLowerCase() !== ADMIN_EMAIL) {
+    document.body.innerHTML =
+      "<main><div class='card'><h3>Access Denied</h3><p>This page is only available to the Admin.</p></div></main>";
+    return false;
+  }
+
+  return true;
+}
+
+async function loadAds() {
+  adsList.textContent = "Loading advertisements...";
+
+  const { data, error } = await db
+    .from("ads")
+    .select("*")
+    .order("sort_order", { ascending: true })
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    adsList.textContent = "Error loading ads: " + error.message;
+    return;
+  }
+
+  ads = data || [];
+  count.textContent = ads.length;
+  renderAds();
+}
+
+function renderAds() {
+  adsList.innerHTML = "";
+
+  if (!ads.length) {
+    adsList.textContent = "No advertisements added yet.";
+    return;
+  }
+
+  ads.forEach(ad => {
+    const item = document.createElement("div");
+    item.className = "ad";
+
+    const heading = document.createElement("div");
+    heading.className = "ad-title";
+    heading.textContent = ad.title;
+
+    const status = document.createElement("span");
+    status.className = ad.is_active ? "status" : "status off";
+    status.textContent = ad.is_active ? "ACTIVE" : "INACTIVE";
+
+    const link = document.createElement("div");
+    link.className = "ad-url";
+    link.textContent = ad.ad_url;
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+
+    const toggle = document.createElement("button");
+    toggle.className = "secondary";
+    toggle.textContent = ad.is_active ? "Deactivate" : "Activate";
+    toggle.addEventListener("click", () => toggleAd(ad));
+
+    const edit = document.createElement("button");
+    edit.className = "edit";
+    edit.textContent = "Edit";
+    edit.addEventListener("click", () => editAd(ad));
+
+    const remove = document.createElement("button");
+    remove.className = "delete";
+    remove.textContent = "Delete";
+    remove.addEventListener("click", () => deleteAd(ad));
+
+    actions.append(toggle, edit, remove);
+    item.append(heading, status, link, actions);
+    adsList.appendChild(item);
+  });
+}
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const title = titleInput.value.trim();
+  const adUrl = urlInput.value.trim();
+
+  if (!title || !adUrl) {
+    showMessage("Please enter the ad title and URL.", true);
+    return;
+  }
+
+  try {
+    const parsedUrl = new URL(adUrl);
+    if (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") {
+      throw new Error("Invalid URL");
+    }
+  } catch {
+    showMessage("Please enter a valid http or https URL.", true);
+    return;
+  }
+
+  saveBtn.disabled = true;
+  saveBtn.textContent = "Saving...";
+
+  let result;
+
+  if (editingId !== null) {
+    result = await db.from("ads")
+      .update({ title, ad_url: adUrl })
+      .eq("id", editingId);
+  } else {
+    result = await db.from("ads")
+      .insert({
+        title,
+        ad_url: adUrl,
+        is_active: true
+      });
+  }
+
+  saveBtn.disabled = false;
+  saveBtn.textContent = editingId !== null
+    ? "Update Advertisement"
+    : "Add Advertisement";
+
+  if (result.error) {
+    showMessage("Error: " + result.error.message, true);
+    return;
+  }
+
+  showMessage(editingId !== null
+    ? "Advertisement updated successfully!"
+    : "Advertisement added successfully!");
+
+  resetForm();
+  await loadAds();
+});
+
+function editAd(ad) {
+  editingId = ad.id;
+  titleInput.value = ad.title;
+  urlInput.value = ad.ad_url;
+  saveBtn.textContent = "Update Advertisement";
+  titleInput.focus();
+  showMessage("Editing: " + ad.title);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function resetForm() {
+  editingId = null;
+  form.reset();
+  saveBtn.textContent = "Add Advertisement";
+}
+
+async function toggleAd(ad) {
+  const { error } = await db.from("ads")
+    .update({ is_active: !ad.is_active })
+    .eq("id", ad.id);
+
+  if (error) {
+    showMessage("Error: " + error.message, true);
+    return;
+  }
+
+  showMessage("Advertisement status updated.");
+  await loadAds();
+}
+
+async function deleteAd(ad) {
+  if (!confirm('Delete "' + ad.title + '"?')) return;
+
+  const { error } = await db.from("ads")
+    .delete()
+    .eq("id", ad.id);
+
+  if (error) {
+    showMessage("Error: " + error.message, true);
+    return;
+  }
+
+  showMessage("Advertisement deleted.");
+  await loadAds();
+}
+
+(async function init() {
+  const allowed = await checkAdmin();
+  if (allowed) await loadAds();
+})();
+</script>
+</body>
+</html>
