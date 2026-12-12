@@ -1,0 +1,1043 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CASHORA - Dashboard</title>
+<meta name="description" content="CASHORA member dashboard, wallet, earnings and rewards.">
+<meta name="theme-color" content="#080506">
+<link rel="icon" href="./logo.PNG">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root{
+    --bg:#080506;
+    --panel:#14090b;
+    --panel2:#1d0c0f;
+    --red:#ed1c24;
+    --red2:#ff454d;
+    --redTint:rgba(237,28,36,.13);
+    --text:#fff;
+    --muted:#b8a7a9;
+    --border:rgba(255,55,65,.2);
+    --green:#38d996;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+    font-family:Arial,Helvetica,sans-serif;
+    color:var(--text);
+    min-height:100vh;
+    padding-bottom:82px;
+    background:
+      radial-gradient(ellipse at 50% -12%,rgba(190,15,25,.25),transparent 55%),
+      radial-gradient(ellipse at 100% 45%,rgba(100,0,12,.10),transparent 45%),
+      var(--bg);
+}
+button,input,select{font:inherit}
+button,a{-webkit-tap-highlight-color:transparent}
+a{color:inherit;text-decoration:none}
+button{cursor:pointer}
+.container{width:min(1160px,100%);margin:auto;padding:0 16px}
+
+/* HEADER */
+.topbar{
+    position:sticky;top:0;z-index:100;
+    background:rgba(8,4,5,.96);
+    backdrop-filter:blur(16px);
+    border-bottom:1px solid var(--border);
+    box-shadow:0 5px 25px rgba(0,0,0,.25);
+}
+.topbar-inner{
+    min-height:86px;
+    display:flex;align-items:center;
+    justify-content:space-between;gap:12px;
+}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand img{
+    width:62px;height:62px;
+    object-fit:contain;
+    filter:drop-shadow(0 0 12px rgba(237,28,36,.22));
+}
+.brand-name{
+    font-family:Georgia,serif;
+    font-size:27px;font-weight:bold;white-space:nowrap;
+    letter-spacing:.3px;
+}
+.gold{color:var(--red2)}
+
+/* MENU */
+.menu-wrapper{position:relative}
+.menu-toggle{
+    width:45px;height:45px;
+    border:1px solid rgba(255,55,65,.4);
+    border-radius:13px;
+    background:linear-gradient(145deg,#291014,#110709);
+    display:flex;flex-direction:column;
+    justify-content:center;align-items:center;gap:5px;
+    box-shadow:0 0 18px rgba(237,28,36,.12);
+    transition:.2s;
+}
+.menu-toggle span{
+    width:21px;height:2px;background:#ff454b;
+    border-radius:5px;transition:.25s;
+}
+.menu-toggle:hover{border-color:#ff454b;box-shadow:0 0 20px rgba(237,28,36,.25)}
+.menu-toggle.open span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.menu-toggle.open span:nth-child(2){opacity:0}
+.menu-toggle.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+.dropdown-menu{
+    position:absolute;top:55px;right:0;width:235px;
+    padding:9px;background:#160a0d;
+    border:1px solid rgba(255,55,65,.3);
+    border-radius:15px;
+    box-shadow:0 15px 40px rgba(0,0,0,.7);
+    display:none;z-index:300;
+}
+.dropdown-menu.show{display:block;animation:menuOpen .18s ease}
+@keyframes menuOpen{
+    from{opacity:0;transform:translateY(-7px)}
+    to{opacity:1;transform:translateY(0)}
+}
+.dropdown-menu a,.dropdown-menu button{
+    width:100%;min-height:44px;
+    display:flex;align-items:center;gap:12px;
+    padding:10px 12px;color:#f5eeee;
+    background:transparent;border:0;border-radius:9px;
+    font-size:13px;text-align:left;
+}
+.dropdown-menu a:hover,.dropdown-menu button:hover{
+    background:rgba(237,28,36,.15);color:#ff777d;
+}
+.menu-divider{height:1px;background:var(--border);margin:7px 4px}
+.dropdown-menu button{color:#ff777d}
+
+/* MAIN */
+.page{padding-top:24px}
+.welcome{
+    display:flex;align-items:center;
+    justify-content:space-between;gap:15px;margin-bottom:20px;
+}
+.welcome h1{font-size:clamp(22px,4vw,30px);margin-bottom:7px}
+.welcome p{color:var(--muted);font-size:13px}
+.member-badge{
+    display:inline-flex;align-items:center;gap:6px;
+    border:1px solid rgba(237,28,36,.4);
+    background:var(--redTint);color:#ff858a;
+    border-radius:20px;padding:8px 11px;
+    font-size:11px;font-weight:bold;white-space:nowrap;
+}
+
+/* PANELS */
+.panel{
+    background:linear-gradient(145deg,rgba(32,13,16,.97),rgba(15,7,9,.98));
+    border:1px solid var(--border);
+    border-radius:18px;padding:19px;margin-bottom:18px;
+    min-width:0;box-shadow:0 8px 25px rgba(0,0,0,.2);
+}
+.panel-title{
+    display:flex;align-items:center;
+    justify-content:space-between;gap:10px;margin-bottom:17px;
+}
+.panel-title h2{font-size:17px}
+.panel-title p{color:var(--muted);font-size:11px;margin-top:5px;line-height:1.5}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+
+/* PROFILE */
+.profile-row{display:flex;align-items:center;gap:14px}
+.avatar{
+    width:62px;height:62px;border-radius:50%;
+    background:var(--panel2);
+    border:2px solid var(--red);
+    object-fit:cover;display:grid;place-items:center;
+    font-size:23px;flex-shrink:0;
+    box-shadow:0 0 17px rgba(237,28,36,.17);
+}
+.profile-info{min-width:0}
+.profile-info h2{font-size:18px;overflow-wrap:anywhere;margin-bottom:6px}
+.profile-info p{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+
+/* MEMBER LEVEL */
+.level-layout{display:flex;align-items:center;gap:15px}
+.level-icon{
+    width:62px;height:62px;display:grid;place-items:center;
+    border-radius:17px;background:var(--redTint);
+    border:1px solid rgba(237,28,36,.3);
+    font-size:29px;flex-shrink:0;
+}
+.level-main{flex:1;min-width:0}
+.level-head{
+    display:flex;justify-content:space-between;
+    align-items:center;gap:10px;margin-bottom:10px;
+}
+.level-head h3{font-size:16px}
+.level-head span{color:var(--red2);font-size:12px;font-weight:bold}
+.progress-track{height:9px;background:#302326;border-radius:20px;overflow:hidden}
+.progress-fill{
+    height:100%;width:0;
+    background:linear-gradient(90deg,#b80e18,#ff555b);
+    border-radius:20px;transition:width .35s ease;
+}
+.level-bottom{
+    display:flex;justify-content:space-between;gap:10px;
+    margin-top:9px;font-size:11px;color:var(--muted);
+}
+
+/* BALANCE CARDS */
+.grid{display:grid;gap:14px}
+.grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.metric-card{
+    background:linear-gradient(145deg,#1d0e11,#100709);
+    border:1px solid var(--border);border-radius:17px;
+    padding:17px;min-width:0;
+    box-shadow:inset 0 1px rgba(255,255,255,.025),0 8px 20px rgba(0,0,0,.15);
+}
+.metric-top{
+    display:flex;justify-content:space-between;
+    align-items:center;gap:8px;margin-bottom:15px;
+}
+.metric-label{color:var(--muted);font-size:12px;line-height:1.4}
+.metric-icon{
+    width:36px;height:36px;display:grid;place-items:center;
+    border-radius:11px;background:var(--redTint);
+    font-size:17px;flex-shrink:0;
+}
+.metric-value{
+    font-size:clamp(20px,3vw,28px);
+    font-weight:bold;overflow-wrap:anywhere;
+}
+.metric-foot{margin-top:8px;font-size:11px;color:var(--muted);line-height:1.5}
+.token-card{
+    background:
+      radial-gradient(circle at 100% 0,rgba(237,28,36,.22),transparent 45%),
+      linear-gradient(135deg,#281014,#100709);
+    border-color:rgba(237,28,36,.35);
+}
+.token-card .metric-value{color:#ff7077}
+.balance-highlight{color:#48e2a0}
+.cash-card{
+    background:
+      radial-gradient(circle at 100% 0,rgba(237,28,36,.14),transparent 45%),
+      linear-gradient(135deg,#1c1012,#100809);
+}
+.usd-value{color:#ff858a;font-weight:bold}
+
+/* BUTTONS */
+.btn{
+    border:0;border-radius:11px;padding:12px 15px;
+    font-weight:bold;font-size:12px;
+}
+.btn-gold{
+    color:#fff;background:linear-gradient(135deg,#b80e18,#ed1c24,#ff454b);
+    box-shadow:0 4px 14px rgba(237,28,36,.2);
+}
+.btn-dark{background:#211013;border:1px solid var(--border);color:white}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+
+/* QUICK ACTIONS */
+.quick-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.quick-card{
+    display:flex;flex-direction:column;align-items:center;
+    justify-content:center;text-align:center;gap:10px;
+    min-height:105px;background:linear-gradient(145deg,#1c0e11,#100709);
+    border:1px solid var(--border);border-radius:15px;
+    padding:13px 6px;transition:.2s;
+}
+.quick-card:hover{
+    transform:translateY(-2px);border-color:rgba(255,55,65,.65);
+    box-shadow:0 5px 20px rgba(237,28,36,.12);
+}
+.quick-icon{
+    width:42px;height:42px;display:grid;place-items:center;
+    background:var(--redTint);border-radius:13px;font-size:22px;
+}
+.quick-card span:last-child{font-size:12px;font-weight:bold;line-height:1.35}
+
+/* DAILY BONUS */
+.bonus-card{
+    background:
+      radial-gradient(circle at 100% 0,rgba(237,28,36,.18),transparent 40%),
+      linear-gradient(145deg,#1b0e11,#100809);
+    border-color:rgba(237,28,36,.3);
+}
+.bonus-amount{color:#ff7077;font-size:24px;font-weight:bold;margin:10px 0}
+.bonus-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:15px}
+.message{font-size:12px;line-height:1.5;color:var(--muted);margin-top:10px}
+.status-dot{
+    width:8px;height:8px;display:inline-block;
+    border-radius:50%;background:var(--green);margin-right:5px;
+}
+
+/* ADS & FOOTER */
+.ad-box{text-align:center;overflow:hidden}
+.ad-box iframe{width:100%;max-width:100%;border:0}
+.footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 10px 25px;line-height:1.8}
+
+/* EXACT FIVE-ITEM CASHORA BOTTOM NAVIGATION */
+.bottom-nav{
+    position:fixed;left:0;right:0;bottom:0;width:100%;
+    min-height:65px;display:flex;align-items:center;
+    justify-content:space-around;
+    padding:5px 4px calc(5px + env(safe-area-inset-bottom));
+    background:rgba(5,5,5,.98);
+    border-top:1px solid rgba(255,55,65,.2);
+    box-shadow:0 -4px 18px rgba(0,0,0,.4);
+    backdrop-filter:blur(15px);z-index:9999
+}
+.bottom-nav a{
+    flex:1;min-width:0;min-height:50px;
+    display:flex;flex-direction:column;
+    align-items:center;justify-content:center;
+    gap:4px;color:#aaa;text-decoration:none;
+    font-size:10px;font-weight:600;white-space:nowrap;
+    transition:color .2s
+}
+.bottom-nav a svg{
+    width:23px;height:23px;stroke:currentColor;
+    stroke-width:1.9;fill:none;
+    stroke-linecap:round;stroke-linejoin:round;
+    transition:transform .2s
+}
+.bottom-nav a.active{color:#ff454b;font-weight:800}
+.bottom-nav a.active svg{stroke:#ff454b}
+.bottom-nav a:active svg{transform:scale(.9)}
+.loading{color:var(--muted);font-size:12px}
+.hidden{display:none!important}
+hr.separator{border:0;border-top:1px solid var(--border);margin:15px 0}
+
+/* RESPONSIVE */
+@media(max-width:850px){
+    .quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px){
+    .container{padding:0 12px}
+    .topbar-inner{min-height:76px}
+    .brand img{width:55px;height:55px}
+    .brand-name{font-size:23px}
+    .menu-toggle{width:41px;height:41px}
+    .page{padding-top:18px}
+    .welcome{align-items:flex-start}
+    .welcome h1{font-size:23px}
+    .member-badge{padding:7px 8px;font-size:10px}
+    .panel{padding:15px;border-radius:15px;margin-bottom:14px}
+    .grid-2{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .metric-card{padding:13px 11px;border-radius:13px}
+    .metric-top{margin-bottom:11px}
+    .metric-label{font-size:11px}
+    .metric-icon{width:30px;height:30px;font-size:15px}
+    .metric-value{font-size:21px}
+    .metric-foot{font-size:10px}
+    .quick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .quick-card{min-height:94px}
+    .level-icon{width:49px;height:49px;font-size:24px}
+    .level-head h3{font-size:14px}
+    .level-head span{font-size:11px}
+    .dropdown-menu{width:225px}
+}
+@media(max-width:380px){
+    .bottom-nav{min-height:61px}
+    .bottom-nav a{font-size:9px;gap:3px}
+    .bottom-nav a svg{width:21px;height:21px}
+    .brand img{width:51px;height:51px}
+    .brand-name{font-size:21px}
+}
+</style>
+</head>
+
+<body>
+<header class="topbar">
+    <div class="container topbar-inner">
+        <a class="brand" href="dashboard.html">
+            <img src="./logo.PNG" alt="CASHORA Logo">
+            <span class="brand-name">CASH<span class="gold">ORA</span></span>
+        </a>
+
+        <div class="menu-wrapper">
+            <button class="menu-toggle" id="menuToggle"
+                    onclick="toggleMenu()" aria-label="Open Menu"
+                    aria-expanded="false">
+                <span></span><span></span><span></span>
+            </button>
+            <div class="dropdown-menu" id="dropdownMenu">
+                <a href="account.html">👤 <span>My Account</span></a>
+                <a href="wallet.html">👛 <span>Wallet</span></a>
+                <a href="withdraw.html">💸 <span>Withdraw</span></a>
+                <a href="tasks.html">📋 <span>My Tasks</span></a>
+                <a href="invite.html">🎁 <span>Invite & Earn</span></a>
+                <a href="settings.html">⚙️ <span>Settings</span></a>
+                <div class="menu-divider"></div>
+                <button type="button" onclick="logoutUser()">🚪 <span>Logout</span></button>
+            </div>
+        </div>
+    </div>
+</header>
+
+<main class="container page">
+    <section class="welcome">
+        <div>
+            <h1>Welcome Back! 👋</h1>
+            <p>Your CASHORA dashboard overview</p>
+        </div>
+        <div id="memberBadge" class="member-badge">👤 MEMBER</div>
+    </section>
+
+    <section class="panel">
+        <div class="profile-row">
+            <img id="profileAvatar" class="avatar"
+                 src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Crect width='100' height='100' fill='%23202020'/%3E%3Ctext x='50%25' y='57%25' font-size='45' text-anchor='middle' fill='%23ed1c24'%3E%E2%98%BA%3C/text%3E%3C/svg%3E"
+                 alt="Profile">
+            <div class="profile-info">
+                <h2 id="username">Loading...</h2>
+                <p id="profileEmail">Loading account...</p>
+                <p id="profileStatus" style="margin-top:6px">
+                    <span class="status-dot"></span>Connected to dashboard
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-title">
+            <div>
+                <h2>🏆 Member Level</h2>
+                <p>Earn points to unlock the next level</p>
+            </div>
+        </div>
+        <div class="level-layout">
+            <div class="level-icon" id="levelIcon">🥉</div>
+            <div class="level-main">
+                <div class="level-head">
+                    <h3 id="levelTitle">Bronze Member</h3>
+                    <span id="levelNumber">LEVEL 1</span>
+                </div>
+                <div class="progress-track">
+                    <div id="levelProgress" class="progress-fill"></div>
+                </div>
+                <div class="level-bottom">
+                    <span id="currentPoints">0 XP</span>
+                    <span id="nextLevel">100 XP to Silver</span>
+                </div>
+            </div>
+        </div>
+        <p id="levelNote" class="message">Your member level updates as your points change.</p>
+    </section>
+
+    <!-- TOKEN AND CASH BALANCES -->
+    <section class="grid grid-2">
+        <div class="metric-card token-card">
+            <div class="metric-top">
+                <span class="metric-label">Available Tokens</span>
+                <span class="metric-icon">🪙</span>
+            </div>
+            <div id="totalTokens" class="metric-value">0</div>
+            <div class="metric-foot">Estimated USD Value</div>
+            <div id="tokenUsd" class="metric-foot usd-value">$0.00 USD</div>
+            <div class="metric-foot">Conversion: 1,000 Tokens = $1.00 USD</div>
+        </div>
+
+        <div class="metric-card cash-card">
+            <div class="metric-top">
+                <span class="metric-label">Available Cash Balance</span>
+                <span class="metric-icon">💵</span>
+            </div>
+            <div id="balance" class="metric-value balance-highlight">$0.00</div>
+            <div class="metric-foot">Actual wallet cash balance (USD)</div>
+            <a href="wallet.html" class="btn btn-gold"
+               style="display:inline-block;margin-top:12px;padding:9px 12px">
+                Open Wallet →
+            </a>
+        </div>
+    </section>
+
+    <section class="panel" style="margin-top:18px">
+        <div class="panel-title">
+            <div>
+                <h2>⚡ Quick Actions</h2>
+                <p>Choose what you want to do next</p>
+            </div>
+        </div>
+        <div class="quick-grid">
+            <a class="quick-card" href="tasks.html"><span class="quick-icon">📋</span><span>Available Tasks</span></a>
+            <a class="quick-card" href="watch-ads.html"><span class="quick-icon">▶️</span><span>PTC - Watch Ads</span></a>
+            <a class="quick-card" href="wallet.html"><span class="quick-icon">👛</span><span>Wallet</span></a>
+            <a class="quick-card" href="withdraw.html"><span class="quick-icon">💸</span><span>Withdraw</span></a>
+            <a class="quick-card" href="daily-quiz.html"><span class="quick-icon">🧠</span><span>Daily Quiz</span></a>
+            <a class="quick-card" href="spin.html"><span class="quick-icon">🎡</span><span>Spin & Win</span></a>
+            <a class="quick-card" href="transactions.html"><span class="quick-icon">🧾</span><span>Transaction History</span></a>
+            <a class="quick-card" href="account.html"><span class="quick-icon">👤</span><span>My Account</span></a>
+        </div>
+    </section>
+
+    <section class="panel bonus-card">
+        <div class="panel-title">
+            <div>
+                <h2>🎁 Daily Bonus</h2>
+                <p>Claim your daily bonus using the existing bonus system</p>
+            </div>
+        </div>
+        <div class="bonus-amount">300 Points = $0.50</div>
+        <p class="muted small">Claiming the bonus continues to use the existing <code>claim_daily_bonus</code> RPC.</p>
+        <div class="bonus-actions">
+            <button id="bonusButton" class="btn btn-gold" onclick="claimDailyBonus()">Claim Daily Bonus</button>
+        </div>
+        <p id="bonusMessage" class="message"></p>
+    </section>
+
+    <section class="panel">
+        <div class="panel-title">
+            <div><h2>🚀 My Campaigns</h2><p>Your campaigns on CASHORA</p></div>
+            <a href="create-campaign.html" class="btn btn-dark">+ Create</a>
+        </div>
+        <div id="myCampaigns" class="muted small">Loading campaigns...</div>
+    </section>
+
+    <section class="panel ad-box">
+        <div class="panel-title">
+            <div><h2>Advertisement</h2><p>Sponsored content</p></div>
+        </div>
+        <div id="advertisementContainer"><p class="muted small">Advertisement</p></div>
+    </section>
+
+    <section id="adminPanel" class="panel hidden">
+        <div class="panel-title">
+            <div><h2>🛡️ Admin Panel</h2><p>Administration tools</p></div>
+        </div>
+        <div class="quick-grid">
+            <a class="quick-card" href="admin.html"><span class="quick-icon">⚙️</span><span>Admin Dashboard</span></a>
+            <a class="quick-card" href="admin-review.html"><span class="quick-icon">📋</span><span>Review Submissions</span></a>
+            <a class="quick-card" href="admin-withdrawals.html"><span class="quick-icon">💸</span><span>Manage Withdrawals</span></a>
+        </div>
+    </section>
+
+    <section class="panel">
+        <button class="btn btn-dark" style="width:100%" onclick="logoutUser()">Log Out</button>
+    </section>
+
+    <div class="footer">
+        © <span id="footerYear">2026</span> CASHORA. All rights reserved.<br>
+        Earn • Learn • Grow
+    </div>
+</main>
+
+<nav class="bottom-nav" aria-label="Main navigation">
+    <a href="dashboard.html" class="active" aria-label="Home" aria-current="page">
+        <svg viewBox="0 0 24 24">
+            <path d="M3 10.5 12 3l9 7.5"></path>
+            <path d="M5.5 9.5V21h13V9.5"></path>
+            <path d="M9 21v-7h6v7"></path>
+        </svg>
+        <span>Home</span>
+    </a>
+    <a href="tasks.html" aria-label="My Tasks">
+        <svg viewBox="0 0 24 24">
+            <path d="m3 6 2 2 4-4"></path>
+            <path d="M12 6h9"></path>
+            <path d="m3 16 2 2 4-4"></path>
+            <path d="M12 16h9"></path>
+            <path d="M12 11h9"></path>
+        </svg>
+        <span>My Tasks</span>
+    </a>
+    <a href="wallet.html" aria-label="Wallet">
+        <svg viewBox="0 0 24 24">
+            <path d="M3 6.5A2.5 2.5 0 0 1 5.5 4H20v16H5.5A2.5 2.5 0 0 1 3 17.5z"></path>
+            <path d="M3 7h15a2 2 0 0 1 2 2v2"></path>
+            <path d="M16 13h5"></path>
+            <path d="M17 13v.01"></path>
+        </svg>
+        <span>Wallet</span>
+    </a>
+    <a href="watch-ads.html" aria-label="PTC">
+        <svg viewBox="0 0 24 24">
+            <path d="m13 2 1 4"></path>
+            <path d="m19 5-2 3"></path>
+            <path d="m22 11-4 1"></path>
+            <path d="M3 3l17 10-7 2-3 7z"></path>
+        </svg>
+        <span>PTC</span>
+    </a>
+    <a href="account.html" aria-label="Account">
+        <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="7.5" r="4"></circle>
+            <path d="M3.5 21a8.5 8.5 0 0 1 17 0"></path>
+        </svg>
+        <span>Account</span>
+    </a>
+</nav>
+
+<script>
+"use strict";
+
+const SUPABASE_URL = "https://zsitqabyplglcppvuetj.supabase.co";
+const SUPABASE_KEY = "sb_publishable_NbGpP3kHSfLH9Yqjd_EgDw_mITmJJ_Z";
+const ADMIN_EMAIL = "earninghubadmin@gmail.com";
+const REFRESH_INTERVAL = 30000;
+const TOKENS_PER_DOLLAR = 1000;
+
+const LEVELS = [
+    {name:"Bronze",min:0,icon:"🥉"},
+    {name:"Silver",min:100,icon:"🥈"},
+    {name:"Gold",min:200,icon:"🥇"},
+    {name:"Platinum",min:300,icon:"💎"},
+    {name:"Diamond",min:400,icon:"👑"}
+];
+
+const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,SUPABASE_KEY,
+    {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}
+);
+
+let currentUser=null;
+let currentProfile=null;
+let refreshTimer=null;
+let refreshInProgress=false;
+let refreshPending=false;
+let realtimeChannel=null;
+let logoutInProgress=false;
+
+const moneyFormatter=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"});
+
+function money(value){
+    const n=Number(value);
+    return moneyFormatter.format(Number.isFinite(n)?n:0);
+}
+function numberFormat(value){
+    const n=Number(value);
+    return (Number.isFinite(n)?n:0).toLocaleString("en-US");
+}
+function setText(id,value){
+    const el=document.getElementById(id);
+    if(el)el.textContent=value;
+}
+function escapeHTML(value){
+    return String(value??"").replace(/[&<>"']/g,char=>({
+        "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    }[char]));
+}
+function showMessage(id,message,isError=false){
+    const el=document.getElementById(id);
+    if(!el)return;
+    el.textContent=message;
+    el.style.color=isError?"var(--red2)":"var(--muted)";
+}
+
+/* HEADER MENU */
+function toggleMenu(){
+    const menu=document.getElementById("dropdownMenu");
+    const toggle=document.getElementById("menuToggle");
+    if(!menu||!toggle)return;
+    const isOpen=menu.classList.toggle("show");
+    toggle.classList.toggle("open",isOpen);
+    toggle.setAttribute("aria-expanded",String(isOpen));
+}
+function closeMenu(){
+    const menu=document.getElementById("dropdownMenu");
+    const toggle=document.getElementById("menuToggle");
+    if(menu)menu.classList.remove("show");
+    if(toggle){
+        toggle.classList.remove("open");
+        toggle.setAttribute("aria-expanded","false");
+    }
+}
+document.addEventListener("click",event=>{
+    const wrapper=document.querySelector(".menu-wrapper");
+    if(wrapper&&!wrapper.contains(event.target))closeMenu();
+});
+document.addEventListener("keydown",event=>{
+    if(event.key==="Escape")closeMenu();
+});
+
+/* AUTHENTICATION */
+async function loadUser(){
+    const {data,error}=await supabaseClient.auth.getSession();
+    if(error)console.error("Unable to get session:",error);
+    const session=data?.session;
+    if(!session?.user){
+        window.location.replace("index.html");
+        return;
+    }
+    currentUser=session.user;
+    await loadProfile();
+    await setupRealtime();
+    await refreshDashboard();
+    if(refreshTimer)clearInterval(refreshTimer);
+    refreshTimer=setInterval(requestDashboardRefresh,REFRESH_INTERVAL);
+}
+
+async function logoutUser(){
+    if(logoutInProgress)return;
+    logoutInProgress=true;
+    closeMenu();
+    try{
+        if(refreshTimer){clearInterval(refreshTimer);refreshTimer=null;}
+        if(realtimeChannel){
+            await supabaseClient.removeChannel(realtimeChannel);
+            realtimeChannel=null;
+        }
+        await supabaseClient.auth.signOut();
+    }catch(error){
+        console.error("Logout error:",error);
+    }finally{
+        window.location.replace("index.html");
+    }
+}
+
+supabaseClient.auth.onAuthStateChange((event)=>{
+    if(event==="SIGNED_OUT"&&!logoutInProgress){
+        if(refreshTimer){clearInterval(refreshTimer);refreshTimer=null;}
+        window.location.replace("index.html");
+    }
+});
+
+/* PROFILE AND ADMIN */
+async function loadProfile(){
+    if(!currentUser)return;
+    const {data,error}=await supabaseClient
+        .from("profiles")
+        .select("id,username,avatar_url,created_at,is_admin,status")
+        .eq("id",currentUser.id)
+        .maybeSingle();
+
+    if(error)console.error("Profile load error:",error);
+    currentProfile=data||null;
+
+    const username=currentProfile?.username||
+        currentUser.user_metadata?.username||
+        currentUser.user_metadata?.full_name||
+        currentUser.email?.split("@")[0]||"Member";
+
+    setText("username",username);
+    setText("profileEmail",currentUser.email||"");
+
+    const avatar=document.getElementById("profileAvatar");
+    if(avatar&&currentProfile?.avatar_url){
+        avatar.src=currentProfile.avatar_url;
+        avatar.onerror=function(){
+            avatar.onerror=null;
+            avatar.src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Crect width='100' height='100' fill='%23202020'/%3E%3Ctext x='50%25' y='57%25' font-size='35' text-anchor='middle' fill='%23ed1c24'%3E"+
+                encodeURIComponent(username.charAt(0).toUpperCase())+
+                "%3C/text%3E%3C/svg%3E";
+        };
+    }
+
+    const isAdmin=currentProfile?.is_admin===true||
+        String(currentUser.email||"").toLowerCase()===ADMIN_EMAIL.toLowerCase();
+
+    const badge=document.getElementById("memberBadge");
+    if(badge)badge.textContent=isAdmin?"🛡️ ADMIN":"👤 MEMBER";
+
+    const adminPanel=document.getElementById("adminPanel");
+    if(adminPanel)adminPanel.classList.toggle("hidden",!isAdmin);
+}
+
+/* XP AND MEMBER LEVEL */
+async function loadPointsAndLevel(){
+    if(!currentUser)return;
+    const {data,error}=await supabaseClient
+        .from("profiles").select("xp")
+        .eq("id",currentUser.id).maybeSingle();
+
+    if(error){
+        console.error("XP load error:",error);
+        showMessage("levelNote","Unable to load XP. Please check database permissions.",true);
+        return;
+    }
+    renderMemberLevel(Math.max(0,Number(data?.xp)||0));
+}
+
+function renderMemberLevel(points){
+    let levelIndex=0;
+    for(let i=0;i<LEVELS.length;i++){
+        if(points>=LEVELS[i].min)levelIndex=i;
+    }
+    const current=LEVELS[levelIndex];
+    const next=LEVELS[levelIndex+1];
+
+    setText("levelTitle",current.name+" Member");
+    setText("levelIcon",current.icon);
+    setText("levelNumber","LEVEL "+(levelIndex+1));
+    setText("currentPoints",numberFormat(points)+" XP");
+
+    const progressEl=document.getElementById("levelProgress");
+    if(next){
+        const range=next.min-current.min;
+        const progress=Math.max(0,Math.min(100,((points-current.min)/range)*100));
+        if(progressEl)progressEl.style.width=progress+"%";
+        setText("nextLevel",numberFormat(Math.max(0,next.min-points))+" XP to "+next.name);
+        showMessage("levelNote",numberFormat(points)+" total XP. "+
+            numberFormat(Math.max(0,next.min-points))+" more XP to reach "+next.name+".");
+    }else{
+        if(progressEl)progressEl.style.width="100%";
+        setText("nextLevel","Highest Level Reached");
+        showMessage("levelNote","Congratulations! You have reached Diamond level.");
+    }
+}
+
+/* TOKEN VALUE DISPLAY */
+function renderTokenBalance(tokens){
+    const totalTokens=Math.max(0,Number(tokens)||0);
+    const usdValue=totalTokens/TOKENS_PER_DOLLAR;
+    setText("totalTokens",numberFormat(totalTokens));
+    setText("tokenUsd",money(usdValue)+" USD");
+}
+
+/* WALLET: TOKENS AND CASH ARE SEPARATE FIELDS */
+async function loadWallet(){
+    if(!currentUser)return;
+    const {data,error}=await supabaseClient
+        .from("wallets")
+        .select("tokens,balance")
+        .eq("user_id",currentUser.id)
+        .maybeSingle();
+
+    if(error){
+        console.error("Wallet load error:",error);
+        setText("totalTokens","Unavailable");
+        setText("tokenUsd","Unable to calculate token value");
+        setText("balance","Unavailable");
+        return;
+    }
+
+    const tokenBalance=Math.max(0,Number(data?.tokens)||0);
+    const cashBalance=Math.max(0,Number(data?.balance)||0);
+
+    renderTokenBalance(tokenBalance);
+    setText("balance",money(cashBalance));
+}
+
+/* DAILY BONUS */
+async function loadDailyBonus(){
+    if(!currentUser)return;
+    const today=new Date().toLocaleDateString("en-CA");
+    const {data,error}=await supabaseClient
+        .from("daily_bonuses")
+        .select("id")
+        .eq("user_id",currentUser.id)
+        .eq("bonus_date",today)
+        .limit(1);
+
+    const button=document.getElementById("bonusButton");
+    if(error){
+        console.error("Daily bonus status error:",error);
+        if(button)button.disabled=false;
+        return;
+    }
+
+    const alreadyClaimed=(data||[]).length>0;
+    if(button){
+        button.disabled=alreadyClaimed;
+        button.textContent=alreadyClaimed?"Bonus Already Claimed":"Claim Daily Bonus";
+    }
+    showMessage("bonusMessage",alreadyClaimed?
+        "You have already claimed today's bonus.":"Your daily bonus is ready to claim.");
+}
+
+async function claimDailyBonus(){
+    const button=document.getElementById("bonusButton");
+    if(!currentUser||!button||button.disabled)return;
+    button.disabled=true;
+    button.textContent="Processing...";
+    try{
+        const {data,error}=await supabaseClient.rpc("claim_daily_bonus");
+        if(error){
+            console.error("Daily bonus claim error:",error);
+            showMessage("bonusMessage",error.message||"Unable to claim bonus.",true);
+            button.disabled=false;
+            button.textContent="Claim Daily Bonus";
+            return;
+        }
+        showMessage("bonusMessage",typeof data==="string"?data:"Daily bonus request completed.");
+        await requestDashboardRefresh();
+    }catch(error){
+        console.error("Daily bonus error:",error);
+        showMessage("bonusMessage","An unexpected error occurred. Please try again.",true);
+        button.disabled=false;
+        button.textContent="Claim Daily Bonus";
+    }
+}
+
+/* EARNINGS FILTER - PRESERVED */
+function isEarningTransaction(row){
+    const type=String(row.type||"").trim().toLowerCase();
+    const description=String(row.description||"").trim().toLowerCase();
+    if(!type)return false;
+
+    const excluded=["withdraw","debit","purchase","payment","refund","spend","transfer","deposit","cashout","cash out"];
+    if(excluded.some(word=>type.includes(word)))return false;
+
+    const allowed=["earn","reward","bonus","credit","task","daily"];
+    if(!allowed.some(word=>type.includes(word)))return false;
+
+    const amount=Number(row.amount);
+    if(!Number.isFinite(amount)||amount<=0)return false;
+
+    const genericTypes=["credit","daily","bonus"];
+    if(genericTypes.includes(type)){
+        const descAllowed=["earn","reward","bonus","task","daily"].some(word=>description.includes(word));
+        if(!descAllowed)return false;
+    }
+    return true;
+}
+
+async function loadEarnings(){
+    if(!currentUser)return;
+    const {data,error}=await supabaseClient
+        .from("transactions")
+        .select("user_id,type,amount,description,created_at")
+        .eq("user_id",currentUser.id)
+        .order("created_at",{ascending:true});
+
+    if(error){
+        console.error("Earnings query error:",error);
+        return;
+    }
+
+    const earnings=(data||[]).filter(isEarningTransaction);
+    const total=earnings.reduce((sum,row)=>{
+        const amount=Number(row.amount)||0;
+        const type=String(row.type||"").trim().toLowerCase();
+        return sum+(type==="token_reward"?amount/TOKENS_PER_DOLLAR:amount);
+    },0);
+    console.log("Total qualifying earnings:",money(total));
+}
+
+/* NOTIFICATIONS */
+async function loadNotificationCount(){
+    if(!currentUser)return;
+    const {error}=await supabaseClient
+        .from("notifications")
+        .select("id",{count:"exact",head:true})
+        .eq("user_id",currentUser.id)
+        .eq("is_read",false);
+    if(error)console.warn("Notification count unavailable:",error);
+}
+
+/* CAMPAIGNS */
+async function loadMyCampaigns(){
+    if(!currentUser)return;
+    const container=document.getElementById("myCampaigns");
+
+    const {data,error}=await supabaseClient
+        .from("campaigns")
+        .select("*")
+        .eq("creator_id",currentUser.id)
+        .order("created_at",{ascending:false})
+        .limit(5);
+
+    if(error){
+        console.warn("Campaign list unavailable:",error);
+        container.textContent="Unable to load campaigns. You can still create a campaign.";
+        return;
+    }
+
+    if(!data||!data.length){
+        container.innerHTML='<p class="muted small">You have not created any campaigns yet.</p>'+
+            '<a href="create-campaign.html" class="btn btn-gold" style="display:inline-block;margin-top:12px">Create Your First Campaign</a>';
+        return;
+    }
+
+    container.innerHTML=data.map(campaign=>{
+        const title=campaign.title||campaign.name||"Campaign";
+        const status=campaign.status||"Active";
+        return `<div style="padding:13px 0;border-bottom:1px solid var(--border)">
+            <div style="display:flex;justify-content:space-between;gap:12px;align-items:center">
+                <div style="font-size:13px;font-weight:bold;overflow-wrap:anywhere">${escapeHTML(title)}</div>
+                <span class="muted" style="font-size:11px">${escapeHTML(status)}</span>
+            </div>
+        </div>`;
+    }).join("");
+}
+
+/* REALTIME */
+async function setupRealtime(){
+    if(realtimeChannel){
+        try{await supabaseClient.removeChannel(realtimeChannel);}
+        catch(error){console.warn("Realtime cleanup:",error);}
+    }
+
+    realtimeChannel=supabaseClient
+        .channel("cashora-dashboard-data")
+        .on("postgres_changes",{event:"*",schema:"public",table:"wallets"},payload=>{
+            const row=payload.new||payload.old;
+            if(row?.user_id===currentUser?.id)requestDashboardRefresh();
+        })
+        .on("postgres_changes",{event:"*",schema:"public",table:"daily_bonuses"},payload=>{
+            const row=payload.new||payload.old;
+            if(row?.user_id===currentUser?.id)requestDashboardRefresh();
+        })
+        .on("postgres_changes",{event:"*",schema:"public",table:"transactions"},payload=>{
+            const row=payload.new||payload.old;
+            if(row?.user_id===currentUser?.id)requestDashboardRefresh();
+        })
+        .on("postgres_changes",{event:"*",schema:"public",table:"notifications"},payload=>{
+            const row=payload.new||payload.old;
+            if(row?.user_id===currentUser?.id)loadNotificationCount();
+        })
+        .on("postgres_changes",{event:"*",schema:"public",table:"campaigns"},payload=>{
+            const row=payload.new||payload.old;
+            if(row?.creator_id===currentUser?.id)loadMyCampaigns();
+        })
+        .on("postgres_changes",{event:"*",schema:"public",table:"profiles"},payload=>{
+            const row=payload.new||payload.old;
+            if(row?.id===currentUser?.id){
+                loadProfile();
+                requestDashboardRefresh();
+            }
+        })
+        .subscribe(status=>{
+            if(status==="CHANNEL_ERROR"){
+                console.warn("Dashboard realtime subscription failed. Polling remains enabled.");
+            }
+        });
+}
+
+/* SAFE REFRESH QUEUE */
+async function requestDashboardRefresh(){
+    if(refreshInProgress){
+        refreshPending=true;
+        return;
+    }
+    return refreshDashboard();
+}
+
+async function refreshDashboard(){
+    if(refreshInProgress){
+        refreshPending=true;
+        return;
+    }
+    refreshInProgress=true;
+    try{
+        do{
+            refreshPending=false;
+            const results=await Promise.allSettled([
+                loadPointsAndLevel(),
+                loadWallet(),
+                loadDailyBonus(),
+                loadNotificationCount(),
+                loadMyCampaigns(),
+                loadEarnings()
+            ]);
+            results.forEach((result,index)=>{
+                if(result.status==="rejected"){
+                    console.error("Dashboard refresh task failed:",index,result.reason);
+                }
+            });
+        }while(refreshPending);
+    }finally{
+        refreshInProgress=false;
+    }
+}
+
+/* INITIALIZATION */
+setText("footerYear",new Date().getFullYear());
+
+document.addEventListener("visibilitychange",()=>{
+    if(document.visibilityState==="visible")requestDashboardRefresh();
+});
+
+loadUser();
+</script>
+</body>
+</html>
