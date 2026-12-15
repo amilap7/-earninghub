@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>CASHORA - Wallet</title>
+<meta name="theme-color" content="#080506">
+<link rel="icon" href="./logo.PNG">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif}
+
+:root{
+--bg:#080808;
+--bg2:#13090c;
+--panel:#160d10;
+--card:#1b1014;
+--red:#e50932;
+--red2:#a80025;
+--text:#f5f5f5;
+--muted:#a9a0a3;
+--border:#382027;
+}
+
+body{
+background:
+radial-gradient(ellipse at top,#3a0718 0%,transparent 48%),
+linear-gradient(160deg,#090909,#10090c 60%,#080808);
+color:var(--text);
+min-height:100vh;
+padding-bottom:82px;
+}
+body.menu-open{overflow:hidden}
+
+.topbar{
+position:sticky;
+top:0;
+z-index:100;
+background:rgba(8,4,5,.96);
+backdrop-filter:blur(16px);
+border-bottom:1px solid rgba(255,55,65,.2);
+box-shadow:0 5px 25px rgba(0,0,0,.25);
+}
+.topbar-inner{
+max-width:1160px;
+margin:auto;
+padding:0 16px;
+min-height:96px;
+display:flex;
+align-items:center;
+justify-content:space-between;
+gap:12px;
+}
+.brand{
+display:flex;
+align-items:center;
+gap:12px;
+min-width:0;
+text-decoration:none;
+}
+.brand img{
+width:76px;
+height:76px;
+object-fit:contain;
+filter:drop-shadow(0 0 14px rgba(237,28,36,.28));
+}
+.brand-name{
+font-size:25px;
+font-weight:900;
+letter-spacing:1px;
+white-space:nowrap;
+}
+.brand-name .cash{color:#fff}
+.brand-name .ora{color:#ed1c24}
+
+.menu-toggle{
+width:45px;
+height:45px;
+border:1px solid rgba(255,55,65,.4);
+border-radius:13px;
+background:linear-gradient(145deg,#291014,#110709);
+display:flex;
+flex-direction:column;
+justify-content:center;
+align-items:center;
+gap:5px;
+box-shadow:0 0 18px rgba(237,28,36,.12);
+transition:.2s;
+cursor:pointer;
+}
+.menu-toggle span{
+width:21px;
+height:2px;
+background:#ff454b;
+border-radius:5px;
+transition:.25s;
+}
+.menu-toggle:hover{
+border-color:#ff454b;
+box-shadow:0 0 20px rgba(237,28,36,.25);
+}
+.menu-toggle.open span:nth-child(1){
+transform:translateY(7px) rotate(45deg);
+}
+.menu-toggle.open span:nth-child(2){opacity:0}
+.menu-toggle.open span:nth-child(3){
+transform:translateY(-7px) rotate(-45deg);
+}
+
+.sidebar-overlay{
+position:fixed;
+inset:0;
+background:rgba(0,0,0,.7);
+z-index:2000;
+opacity:0;
+visibility:hidden;
+transition:.25s;
+}
+.sidebar{
+position:fixed;
+z-index:2001;
+top:0;
+left:0;
+width:285px;
+max-width:82%;
+height:100%;
+height:100dvh;
+background:linear-gradient(160deg,#1b0b11,#090909 75%);
+border-right:1px solid #4a1725;
+padding:25px 18px;
+transform:translateX(-105%);
+transition:transform .28s ease;
+overflow-y:auto;
+overscroll-behavior:contain;
+}
+body.menu-open .sidebar{transform:translateX(0)}
+body.menu-open .sidebar-overlay{
+opacity:1;
+visibility:visible;
+}
+.sidebar-head{
+display:flex;
+justify-content:space-between;
+align-items:center;
+padding-bottom:25px;
+border-bottom:1px solid rgba(255,55,65,.2);
+margin-bottom:22px;
+}
+.sidebar-brand{
+display:flex;
+align-items:center;
+min-width:0;
+}
+.sidebar-brand img{
+width:145px;
+height:65px;
+object-fit:contain;
+object-position:left center;
+filter:drop-shadow(0 0 12px rgba(237,28,36,.25));
+}
+.close-menu{
+width:35px;
+height:35px;
+flex-shrink:0;
+border:1px solid rgba(255,55,65,.2);
+background:#240d15;
+color:white;
+border-radius:9px;
+font-size:21px;
+cursor:pointer;
+}
+.menu-label{
+font-size:10px;
+letter-spacing:2px;
+color:#8e7c82;
+font-weight:bold;
+margin:0 0 12px 10px;
+}
+.sidebar .menu-link{
+width:100%;
+min-height:48px;
+display:flex;
+align-items:center;
+gap:13px;
+padding:13px 12px;
+margin-bottom:6px;
+border-radius:11px;
+color:#ddd;
+font-size:14px;
+font-weight:600;
+transition:.2s;
+background:transparent;
+border:0;
+text-align:left;
+text-decoration:none;
+cursor:pointer;
+}
+.sidebar .menu-link:hover,
+.sidebar .menu-link.active{
+background:linear-gradient(90deg,rgba(229,9,50,.2),rgba(229,9,50,.04));
+color:#ff4164;
+border-left:3px solid var(--red);
+}
+.menu-icon{
+width:22px;
+height:22px;
+flex-shrink:0;
+stroke:currentColor;
+stroke-width:1.9;
+fill:none;
+stroke-linecap:round;
+stroke-linejoin:round;
+}
+.sidebar .menu-link.logout{
+color:#ff526e;
+margin-top:12px;
+border-top:1px solid rgba(255,55,65,.2);
+border-radius:0;
+padding-top:19px;
+}
+
+.app{
+max-width:480px;
+min-height:100vh;
+margin:auto;
+padding:20px;
+}
+h1{
+font-size:29px;
+margin-bottom:8px;
+}
+.subtitle{
+color:var(--muted);
+font-size:14px;
+margin-bottom:23px;
+line-height:1.6;
+}
+.red-line{
+height:3px;
+width:48px;
+background:var(--red);
+border-radius:10px;
+margin:13px 0 18px;
+box-shadow:0 0 12px rgba(229,9,50,.4);
+}
+
+.balance{
+position:relative;
+overflow:hidden;
+background:linear-gradient(135deg,#3a0c1b,#17090e 75%);
+border:1px solid rgba(229,9,50,.55);
+border-radius:22px;
+padding:25px 22px;
+margin-bottom:19px;
+box-shadow:0 10px 30px rgba(0,0,0,.35);
+}
+.balance:before{
+content:"";
+position:absolute;
+width:120px;
+height:120px;
+border:1px solid rgba(229,9,50,.2);
+border-radius:50%;
+right:-42px;
+top:-48px;
+pointer-events:none;
+}
+.balance:after{
+content:"";
+position:absolute;
+width:75px;
+height:75px;
+border:1px solid rgba(229,9,50,.15);
+border-radius:50%;
+right:-18px;
+top:-25px;
+pointer-events:none;
+}
+.balance-label{
+display:flex;
+align-items:center;
+gap:9px;
+color:#e1cbd1;
+font-size:12px;
+font-weight:bold;
+letter-spacing:1px;
+}
+.status-dot{
+width:7px;
+height:7px;
+background:var(--red);
+border-radius:50%;
+box-shadow:0 0 10px rgba(229,9,50,.7);
+flex-shrink:0;
+}
+.balance h2{
+position:relative;
+z-index:1;
+font-size:29px;
+line-height:1.4;
+margin-top:15px;
+color:#ff4265;
+overflow-wrap:anywhere;
+}
+.usd-value{
+position:relative;
+z-index:1;
+display:inline-flex;
+align-items:center;
+gap:7px;
+margin-top:13px;
+padding:9px 12px;
+background:rgba(229,9,50,.09);
+border:1px solid rgba(229,9,50,.22);
+border-radius:9px;
+color:#e6dce0;
+font-size:13px;
+}
+.usd-value strong{
+color:#ff4265;
+font-size:14px;
+}
+
+.card{
+background:rgba(25,13,17,.96);
+border:1px solid var(--border);
+border-radius:18px;
+padding:19px;
+margin-bottom:15px;
+box-shadow:0 8px 22px rgba(0,0,0,.16);
+}
+.card-title{
+display:flex;
+align-items:center;
+gap:10px;
+margin-bottom:12px;
+}
+.card-title h3{
+font-size:16px;
+color:var(--text);
+}
+.icon-box{
+width:36px;
+height:36px;
+display:flex;
+align-items:center;
+justify-content:center;
+background:rgba(229,9,50,.10);
+border:1px solid rgba(229,9,50,.25);
+border-radius:11px;
+font-size:18px;
+flex-shrink:0;
+}
+.card p{
+font-size:13px;
+color:var(--muted);
+line-height:1.8;
+}
+.rate{
+display:flex;
+justify-content:space-between;
+align-items:center;
+gap:12px;
+padding:11px 0;
+border-bottom:1px solid rgba(255,255,255,.055);
+font-size:13px;
+}
+.rate:last-child{
+border-bottom:none;
+padding-bottom:0;
+}
+.rate span{color:var(--muted)}
+.rate strong{
+color:#ff4265;
+text-align:right;
+}
+.withdraw{
+display:block;
+width:100%;
+text-align:center;
+background:linear-gradient(135deg,#f02a4e,#a80025);
+color:white;
+padding:15px;
+border-radius:12px;
+text-decoration:none;
+font-weight:800;
+font-size:14px;
+margin-top:17px;
+box-shadow:0 5px 16px rgba(229,9,50,.18);
+transition:transform .2s;
+}
+.withdraw:active{transform:scale(.98)}
+.note{
+margin-top:11px;
+font-size:11px!important;
+color:#92838a!important;
+line-height:1.7!important;
+}
+.message{
+display:none;
+padding:14px;
+background:var(--panel);
+border:1px solid var(--border);
+color:var(--text);
+border-radius:12px;
+font-size:13px;
+line-height:1.6;
+margin-bottom:15px;
+overflow-wrap:anywhere;
+}
+.message.error{
+border-color:#a80025;
+color:#ff9aaa;
+}
+.message.success{
+border-color:#287b50;
+color:#9ce8bd;
+}
+
+.bottom-nav{
+position:fixed;
+left:0;
+right:0;
+bottom:0;
+width:100%;
+min-height:65px;
+display:flex;
+align-items:center;
+justify-content:space-around;
+padding:5px 4px calc(5px + env(safe-area-inset-bottom));
+background:rgba(5,5,5,.98);
+border-top:1px solid rgba(255,55,65,.2);
+box-shadow:0 -4px 18px rgba(0,0,0,.4);
+backdrop-filter:blur(15px);
+z-index:9999;
+}
+.bottom-nav a{
+flex:1;
+min-width:0;
+min-height:50px;
+display:flex;
+flex-direction:column;
+align-items:center;
+justify-content:center;
+gap:4px;
+color:#aaa;
+text-decoration:none;
+font-size:10px;
+font-weight:600;
+white-space:nowrap;
+transition:color .2s;
+}
+.bottom-nav a svg{
+width:23px;
+height:23px;
+stroke:currentColor;
+stroke-width:1.9;
+fill:none;
+stroke-linecap:round;
+stroke-linejoin:round;
+transition:transform .2s;
+}
+.bottom-nav a.active{
+color:#ff454b;
+font-weight:800;
+}
+.bottom-nav a.active svg{stroke:#ff454b}
+.bottom-nav a:active svg{transform:scale(.9)}
+
+@media(max-width:560px){
+.topbar-inner{min-height:85px}
+.brand img{width:68px;height:68px}
+.brand-name{font-size:22px}
+.menu-toggle{width:41px;height:41px}
+}
+@media(max-width:380px){
+.app{padding-left:13px;padding-right:13px}
+h1{font-size:23px}
+.card{padding:16px}
+.bottom-nav{min-height:61px}
+.bottom-nav a{font-size:9px;gap:3px}
+.bottom-nav a svg{width:21px;height:21px}
+.brand img{width:55px;height:55px}
+.brand-name{font-size:19px}
+.sidebar{padding:22px 15px}
+}
+</style>
+</head>
+
+<body>
+
+<div class="sidebar-overlay" id="sidebarOverlay"
+onclick="closeMenu()" aria-hidden="true"></div>
+
+<aside class="sidebar" id="sidebar" aria-label="Dashboard menu">
+
+<div class="sidebar-head">
+<a class="sidebar-brand" href="dashboard.html" onclick="closeMenu()">
+<img src="./logo.PNG" alt="CASHORA Logo">
+</a>
+
+<button class="close-menu" type="button"
+onclick="closeMenu()" aria-label="Close Menu">×</button>
+</div>
+
+<p class="menu-label">MAIN MENU</p>
+
+<a class="menu-link" href="account.html">
+<svg class="menu-icon" viewBox="0 0 24 24">
+<circle cx="12" cy="8" r="4"></circle>
+<path d="M4 21a8 8 0 0 1 16 0"></path>
+</svg>
+<span>My Account</span>
+</a>
+
+<a class="menu-link active" href="wallet.html">
+<svg class="menu-icon" viewBox="0 0 24 24">
+<path d="M3 6.5A2.5 2.5 0 0 1 5.5 4H20v16H5.5A2.5 2.5 0 0 1 3 17.5z"></path>
+<path d="M3 7h15a2 2 0 0 1 2 2v2"></path>
+<path d="M16 13h5"></path>
+<path d="M17 13v.01"></path>
+</svg>
+<span>Wallet</span>
+</a>
+
+<a class="menu-link" href="withdraw.html">
+<svg class="menu-icon" viewBox="0 0 24 24">
+<path d="M12 2v20"></path>
+<path d="M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+</svg>
+<span>Withdraw</span>
+</a>
+
+<a class="menu-link" href="tasks.html">
+<svg class="menu-icon" viewBox="0 0 24 24">
+<path d="m3 6 2 2 4-4"></path>
+<path d="M12 6h9"></path>
+<path d="m3 16 2 2 4-4"></path>
+<path d="M12 16h9"></path>
+<path d="M12 11h9"></path>
+</svg>
+<span>My Task</span>
+</a>
+
+<a class="menu-link" href="watch-ads.html">
+<svg class="menu-icon" viewBox="0 0 24 24">
+<path d="m13 2 1 4"></path>
+<path d="m19 5-2 3"></path>
+<path d="m22 11-4 1"></path>
+<path d="M3 3l17 10-7 2-3 7z"></path>
+</svg>
+<span>PTC</span>
+</a>
+
+<a class="menu-link" href="spin-win.html">
+<svg class="menu-icon" viewBox="0 0 24 24">
+<circle cx="12" cy="12" r="9"></circle>
+<path d="M12 3v9l6.4 6.4"></path>
+<path d="M12 12 5.6 5.6"></path>
+<path d="M12 12h9"></path>
+</svg>
+<span>Spin Win</span>
+</a>
+
+<a class="menu-link" href="referral.html">
+<svg class="menu-icon" viewBox="0 0 24 24">
+<circle cx="9" cy="8" r="3.5"></circle>
+<path d="M2.5 21a6.5 6.5 0 0 1 13 0"></path>
+<path d="M17 8h5"></path>
+<path d="M19.5 5.5v5"></path>
+<path d="M17 16a5 5 0 0 1 4.5 5"></path>
+</svg>
+<span>Invited Friend</span>
+</a>
+
+<a class="menu-link" href="campaigns.html">
+<svg class="menu-icon" viewBox="0 0 24 24">
+<path d="M3 11v2"></path>
+<path d="M5 10h3l11-5v14L8 14H5z"></path>
+<path d="m8 14 2 7h4l-3-6"></path>
+<path d="M19 9h2"></path>
+<path d="M19 15h2"></path>
+</svg>
+<span>Campaign</span>
+</a>
+
+<a class="menu-link" href="settings.html">
+<svg class="menu-icon" viewBox="0 0 24 24">
+<circle cx="12" cy="12" r="3"></circle>
+<path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.7 2.9-.2-.1a1.7 1.7 0 0 0-1.8.1l-.2.1h-3.4l-.1-.2a1.7 1.7 0 0 0-1.5-1l-.2-.1-1.7-2.9.1-.2a1.7 1.7 0 0 0-.3-1.7l-.1-.2v-3.4l.2-.1a1.7 1.7 0 0 0 .9-1.5l.1-.2 2.9-1.7.2.1a1.7 1.7 0 0 0 1.7-.3l.2-.1h3.4l.1.2a1.7 1.7 0 0 0 1.5.9l.2.1 1.7 2.9-.1.2a1.7 1.7 0 0 0 .3 1.7l.1.2v3.4z" transform="translate(-2 -2)"></path>
+</svg>
+<span>Settings</span>
+</a>
+
+<button class="menu-link logout" type="button" onclick="logoutUser()">
+<svg class="menu-icon" viewBox="0 0 24 24">
+<path d="M10 17l5-5-5-5"></path>
+<path d="M15 12H3"></path>
+<path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"></path>
+</svg>
+<span>Logout</span>
+</button>
+
+</aside>
+
+<header class="topbar">
+<div class="topbar-inner">
+
+<a class="brand" href="dashboard.html" aria-label="CASHORA Home">
+<img src="./logo.PNG" alt="CASHORA Logo">
+<span class="brand-name">
+<span class="cash">CASH</span><span class="ora">ORA</span>
+</span>
+</a>
+
+<button class="menu-toggle" id="menuToggle"
+type="button" onclick="toggleMenu()"
+aria-label="Open Menu" aria-expanded="false"
+aria-controls="sidebar">
+<span></span>
+<span></span>
+<span></span>
+</button>
+
+</div>
+</header>
+
+<main class="app">
+
+<h1>My Wallet</h1>
+<div class="red-line"></div>
+
+<p class="subtitle">
+Your tokens, your rewards. Keep track of your earnings in one place.
+</p>
+
+<div id="message" class="message" role="status" aria-live="polite"></div>
+
+<section class="balance">
+
+<div class="balance-label">
+<span class="status-dot"></span>
+AVAILABLE TOKEN BALANCE
+</div>
+
+<h2 id="balance">Loading...</h2>
+
+<div class="usd-value">
+USD Value:
+<strong id="usdValue">$0.00</strong>
+</div>
+
+</section>
+
+<section class="card">
+
+<div class="card-title">
+<div class="icon-box">🪙</div>
+<h3>Token Conversion</h3>
+</div>
+
+<div class="rate">
+<span>100 Tokens</span>
+<strong>$0.10</strong>
+</div>
+
+<div class="rate">
+<span>500 Tokens</span>
+<strong>$0.50</strong>
+</div>
+
+<div class="rate">
+<span>1,000 Tokens</span>
+<strong>$1.00</strong>
+</div>
+
+<div class="rate">
+<span>5,000 Tokens</span>
+<strong>$5.00</strong>
+</div>
+
+<div class="rate">
+<span>10,000 Tokens</span>
+<strong>$10.00</strong>
+</div>
+
+<p class="note">
+Conversion rate: 1,000 Tokens = $1.00 USD.
+</p>
+
+</section>
+
+<section class="card">
+
+<div class="card-title">
+<div class="icon-box">💸</div>
+<h3>Withdraw Earnings</h3>
+</div>
+
+<p>
+Submit a withdrawal request using your FaucetPay email.
+Your request will be reviewed by the CASHORA Admin.
+Tokens are deducted only after the Admin confirms the payment.
+</p>
+
+<a class="withdraw" href="withdraw.html">
+Withdraw with FaucetPay →
+</a>
+
+<p class="note">
+Withdrawals are processed manually. Submitting a request does not send a payment automatically.
+</p>
+
+</section>
+
+</main>
+
+<nav class="bottom-nav" aria-label="Main navigation">
+
+<a href="dashboard.html">
+<svg viewBox="0 0 24 24">
+<path d="M3 10.5 12 3l9 7.5"></path>
+<path d="M5.5 9.5V21h13V9.5"></path>
+<path d="M9 21v-7h6v7"></path>
+</svg>
+<span>Home</span>
+</a>
+
+<a href="tasks.html">
+<svg viewBox="0 0 24 24">
+<path d="m3 6 2 2 4-4"></path>
+<path d="M12 6h9"></path>
+<path d="m3 16 2 2 4-4"></path>
+<path d="M12 16h9"></path>
+<path d="M12 11h9"></path>
+</svg>
+<span>My Tasks</span>
+</a>
+
+<a href="wallet.html" class="active" aria-current="page">
+<svg viewBox="0 0 24 24">
+<path d="M3 6.5A2.5 2.5 0 0 1 5.5 4H20v16H5.5A2.5 2.5 0 0 1 3 17.5z"></path>
+<path d="M3 7h15a2 2 0 0 1 2 2v2"></path>
+<path d="M16 13h5"></path>
+<path d="M17 13v.01"></path>
+</svg>
+<span>Wallet</span>
+</a>
+
+<a href="watch-ads.html">
+<svg viewBox="0 0 24 24">
+<path d="m13 2 1 4"></path>
+<path d="m19 5-2 3"></path>
+<path d="m22 11-4 1"></path>
+<path d="M3 3l17 10-7 2-3 7z"></path>
+</svg>
+<span>PTC</span>
+</a>
+
+<a href="account.html">
+<svg viewBox="0 0 24 24">
+<circle cx="12" cy="7.5" r="4"></circle>
+<path d="M3.5 21a8.5 8.5 0 0 1 17 0"></path>
+</svg>
+<span>Account</span>
+</a>
+
+</nav>
+
+<script>
+"use strict";
+
+const SUPABASE_URL =
+"https://zsitqabyplglcppvuetj.supabase.co";
+
+const SUPABASE_KEY =
+"sb_publishable_NbGpP3kHSfLH9Yqjd_EgDw_mITmJJ_Z";
+
+const client = window.supabase.createClient(
+SUPABASE_URL,
+SUPABASE_KEY
+);
+
+// 1,000 Tokens = $1.00
+const TOKENS_PER_USD = 1000;
+
+/* SIDEBAR */
+function toggleMenu(){
+const isOpen = !document.body.classList.contains("menu-open");
+
+document.body.classList.toggle("menu-open",isOpen);
+
+const toggle = document.getElementById("menuToggle");
+
+if(toggle){
+toggle.classList.toggle("open",isOpen);
+toggle.setAttribute("aria-expanded",String(isOpen));
+toggle.setAttribute("aria-label",isOpen ? "Close Menu" : "Open Menu");
+}
+}
+
+function closeMenu(){
+document.body.classList.remove("menu-open");
+
+const toggle = document.getElementById("menuToggle");
+
+if(toggle){
+toggle.classList.remove("open");
+toggle.setAttribute("aria-expanded","false");
+toggle.setAttribute("aria-label","Open Menu");
+}
+}
+
+document.addEventListener("keydown",function(event){
+if(event.key === "Escape"){
+closeMenu();
+}
+});
+
+document.querySelectorAll(".sidebar a.menu-link").forEach(link=>{
+link.addEventListener("click",closeMenu);
+});
+
+/* MESSAGES */
+function showMessage(text,type="error"){
+const message = document.getElementById("message");
+
+message.textContent = text;
+message.className = "message " + type;
+message.style.display = "block";
+}
+
+function hideMessage(){
+const message = document.getElementById("message");
+message.textContent = "";
+message.style.display = "none";
+message.className = "message";
+}
+
+/* FORMATTING */
+function formatTokens(tokens){
+return Number(tokens).toLocaleString("en-US",{
+minimumFractionDigits:0,
+maximumFractionDigits:6
+}) + " Tokens";
+}
+
+function formatUSD(amount){
+return "$" + Number(amount).toFixed(2);
+}
+
+/* LOGOUT */
+let logoutInProgress = false;
+
+async function logoutUser(){
+if(logoutInProgress)return;
+
+logoutInProgress = true;
+closeMenu();
+
+try{
+const {error} = await client.auth.signOut();
+
+if(error){
+showMessage("Logout failed: " + error.message);
+logoutInProgress = false;
+return;
+}
+
+window.location.href = "index.html";
+
+}catch(error){
+showMessage("Logout failed. Please try again.");
+logoutInProgress = false;
+}
+}
+
+/* WALLET DISPLAY */
+function displayWallet(tokens){
+const balanceElement = document.getElementById("balance");
+const usdElement = document.getElementById("usdValue");
+
+const tokenBalance = Number(tokens);
+
+if(!Number.isFinite(tokenBalance) || tokenBalance < 0){
+throw new Error("Invalid wallet token balance.");
+}
+
+const usdBalance = tokenBalance / TOKENS_PER_USD;
+
+balanceElement.textContent = formatTokens(tokenBalance);
+usdElement.textContent = formatUSD(usdBalance);
+}
+
+/* LOAD WALLET */
+let walletLoading = false;
+
+async function loadWallet(){
+if(walletLoading)return;
+
+walletLoading = true;
+hideMessage();
+
+const balanceElement = document.getElementById("balance");
+const usdElement = document.getElementById("usdValue");
+
+balanceElement.textContent = "Loading...";
+usdElement.textContent = "$0.00";
+
+try{
+
+const {
+data:sessionData,
+error:sessionError
+} = await client.auth.getSession();
+
+if(sessionError){
+throw new Error("Session error: " + sessionError.message);
+}
+
+if(!sessionData || !sessionData.session){
+balanceElement.textContent = "Login Required";
+showMessage("Please login to view your wallet.");
+return;
+}
+
+const userId = sessionData.session.user.id;
+
+const {
+data,
+error
+} = await client
+.from("wallets")
+.select("user_id,tokens")
+.eq("user_id",userId)
+.maybeSingle();
+
+if(error){
+throw new Error("Unable to load wallet: " + error.message);
+}
+
+if(!data){
+displayWallet(0);
+return;
+}
+
+if(data.user_id !== userId){
+throw new Error("Wallet ownership verification failed.");
+}
+
+// Read only the token balance.
+// Never read or convert wallets.balance.
+displayWallet(data.tokens ?? 0);
+
+}catch(error){
+
+console.error("CASHORA wallet error:",error);
+
+balanceElement.textContent = "Unavailable";
+usdElement.textContent = "$0.00";
+
+showMessage(
+error.message || "Unable to load your wallet. Please try again."
+);
+
+}finally{
+walletLoading = false;
+}
+}
+
+/* AUTH STATE CHANGES */
+client.auth.onAuthStateChange((event,session)=>{
+if(event === "SIGNED_OUT"){
+document.getElementById("balance").textContent = "Login Required";
+document.getElementById("usdValue").textContent = "$0.00";
+showMessage("Please login to view your wallet.");
+}
+
+if(event === "SIGNED_IN" || event === "TOKEN_REFRESHED"){
+loadWallet();
+}
+});
+
+loadWallet();
+
+</script>
+
+</body>
+</html>
