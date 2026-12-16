@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CASHORA - Dashboard</title>
+<meta name="description" content="CASHORA member dashboard, wallet, earnings and rewards.">
+<meta name="theme-color" content="#080506">
+<link rel="icon" href="./logo.PNG">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root{
+    --bg:#080506;--panel:#14090b;--panel2:#1d0c0f;
+    --red:#ed1c24;--red2:#ff454d;--redTint:rgba(237,28,36,.13);
+    --text:#fff;--muted:#b8a7a9;--border:rgba(255,55,65,.2);
+    --green:#38d996;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+    font-family:Arial,Helvetica,sans-serif;color:var(--text);
+    min-height:100vh;padding-bottom:82px;
+    background:
+    radial-gradient(ellipse at 50% -12%,rgba(190,15,25,.25),transparent 55%),
+    radial-gradient(ellipse at 100% 45%,rgba(100,0,12,.10),transparent 45%),var(--bg);
+}
+body.menu-open{overflow:hidden}
+button,input,select{font:inherit}
+button,a{-webkit-tap-highlight-color:transparent}
+a{color:inherit;text-decoration:none}
+button{cursor:pointer}
+.container{width:min(1160px,100%);margin:auto;padding:0 16px}
+
+.topbar{
+    position:sticky;top:0;z-index:100;
+    background:rgba(8,4,5,.96);backdrop-filter:blur(16px);
+    border-bottom:1px solid var(--border);
+    box-shadow:0 5px 25px rgba(0,0,0,.25)
+}
+.topbar-inner{
+    min-height:96px;display:flex;align-items:center;
+    justify-content:space-between;gap:12px
+}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand img{
+    width:76px;height:76px;object-fit:contain;
+    filter:drop-shadow(0 0 14px rgba(237,28,36,.28))
+}
+.brand-name{font-size:25px;font-weight:900;letter-spacing:1px;white-space:nowrap}
+.brand-name .cash{color:#fff}.brand-name .ora{color:#ed1c24}
+
+.header-actions{display:flex;align-items:center;gap:10px}
+.notification-link{
+    width:45px;height:45px;position:relative;
+    display:grid;place-items:center;
+    border:1px solid rgba(255,55,65,.4);
+    border-radius:13px;background:linear-gradient(145deg,#291014,#110709);
+    color:#ff454b;transition:.2s
+}
+.notification-link:hover{
+    border-color:#ff454b;
+    box-shadow:0 0 20px rgba(237,28,36,.25)
+}
+.notification-link svg{
+    width:23px;height:23px;fill:none;stroke:currentColor;
+    stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round
+}
+.notification-dot{
+    position:absolute;top:8px;right:8px;
+    width:8px;height:8px;border-radius:50%;
+    background:#ff454b;border:1px solid #080506;
+    display:none;box-shadow:0 0 8px #ff454b
+}
+.notification-dot.show{display:block}
+
+.menu-toggle{
+    width:45px;height:45px;border:1px solid rgba(255,55,65,.4);
+    border-radius:13px;background:linear-gradient(145deg,#291014,#110709);
+    display:flex;flex-direction:column;justify-content:center;
+    align-items:center;gap:5px;
+    box-shadow:0 0 18px rgba(237,28,36,.12);transition:.2s
+}
+.menu-toggle span{
+    width:21px;height:2px;background:#ff454b;
+    border-radius:5px;transition:.25s
+}
+.menu-toggle:hover{border-color:#ff454b;box-shadow:0 0 20px rgba(237,28,36,.25)}
+.menu-toggle.open span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.menu-toggle.open span:nth-child(2){opacity:0}
+.menu-toggle.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+
+.sidebar-overlay{
+    position:fixed;inset:0;background:rgba(0,0,0,.7);
+    z-index:2000;opacity:0;visibility:hidden;transition:.25s
+}
+.sidebar{
+    position:fixed;z-index:2001;top:0;left:0;
+    width:285px;max-width:82%;height:100vh;height:100dvh;
+    background:linear-gradient(160deg,#1b0b11,#090909 75%);
+    border-right:1px solid #4a1725;
+    padding:25px 18px;
+    transform:translateX(-105%);
+    transition:transform .28s ease;
+    overflow-y:auto;overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:thin;
+    scrollbar-color:#70202a #100709
+}
+.sidebar::-webkit-scrollbar{width:5px}
+.sidebar::-webkit-scrollbar-track{background:#100709}
+.sidebar::-webkit-scrollbar-thumb{background:#70202a;border-radius:10px}
+body.menu-open .sidebar{transform:translateX(0)}
+body.menu-open .sidebar-overlay{opacity:1;visibility:visible}
+
+.sidebar-head{
+    display:flex;justify-content:space-between;align-items:center;
+    padding-bottom:25px;border-bottom:1px solid var(--border);
+    margin-bottom:22px
+}
+.sidebar-brand{display:flex;align-items:center;min-width:0}
+.sidebar-brand img{
+    width:145px;height:65px;object-fit:contain;
+    object-position:left center;
+    filter:drop-shadow(0 0 12px rgba(237,28,36,.25))
+}
+.close-menu{
+    width:35px;height:35px;flex-shrink:0;
+    border:1px solid var(--border);background:#240d15;
+    color:white;border-radius:9px;font-size:21px;cursor:pointer
+}
+.menu-label{
+    font-size:10px;letter-spacing:2px;color:#8e7c82;
+    font-weight:bold;margin:0 0 12px 10px
+}
+.sidebar .menu-link{
+    width:100%;min-height:48px;display:flex;
+    align-items:center;gap:13px;padding:13px 12px;
+    margin-bottom:6px;border-radius:11px;color:#ddd;
+    font-size:14px;font-weight:600;transition:.2s;
+    background:transparent;border:0;text-align:left
+}
+.sidebar .menu-link:hover,.sidebar .menu-link.active{
+    background:linear-gradient(90deg,rgba(229,9,50,.2),rgba(229,9,50,.04));
+    color:#ff4164;border-left:3px solid var(--red)
+}
+.menu-icon{
+    width:22px;height:22px;flex-shrink:0;
+    stroke:currentColor;stroke-width:1.9;fill:none;
+    stroke-linecap:round;stroke-linejoin:round
+}
+.sidebar .menu-link.logout{
+    color:#ff526e;margin-top:12px;
+    border-top:1px solid var(--border);
+    border-radius:0;padding-top:19px
+}
+
+.page{padding-top:24px}
+.welcome{
+    display:flex;align-items:center;justify-content:space-between;
+    gap:15px;margin-bottom:20px
+}
+.welcome h1{font-size:clamp(22px,4vw,30px);margin-bottom:7px}
+.welcome p{color:var(--muted);font-size:13px}
+.member-badge{
+    display:inline-flex;align-items:center;gap:6px;
+    border:1px solid rgba(237,28,36,.4);
+    background:var(--redTint);color:#ff858a;
+    border-radius:20px;padding:8px 11px;
+    font-size:11px;font-weight:bold;white-space:nowrap
+}
+.panel{
+    background:linear-gradient(145deg,rgba(32,13,16,.97),rgba(15,7,9,.98));
+    border:1px solid var(--border);border-radius:18px;
+    padding:19px;margin-bottom:18px;min-width:0;
+    box-shadow:0 8px 25px rgba(0,0,0,.2)
+}
+.panel-title{
+    display:flex;align-items:center;justify-content:space-between;
+    gap:10px;margin-bottom:17px
+}
+.panel-title h2{font-size:17px}
+.panel-title p{color:var(--muted);font-size:11px;margin-top:5px;line-height:1.5}
+.muted{color:var(--muted)}.small{font-size:12px}
+
+.profile-row{display:flex;align-items:center;gap:14px}
+.avatar{
+    width:62px;height:62px;border-radius:50%;
+    background:var(--panel2);border:2px solid var(--red);
+    object-fit:cover;display:grid;place-items:center;
+    font-size:23px;flex-shrink:0;
+    box-shadow:0 0 17px rgba(237,28,36,.17)
+}
+.profile-info{min-width:0}
+.profile-info h2{font-size:18px;overflow-wrap:anywhere;margin-bottom:6px}
+.profile-info p{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+
+.level-layout{display:flex;align-items:center;gap:15px}
+.level-icon{
+    width:62px;height:62px;display:grid;place-items:center;
+    border-radius:17px;background:var(--redTint);
+    border:1px solid rgba(237,28,36,.3);
+    font-size:32px;flex-shrink:0
+}
+.level-main{flex:1;min-width:0}
+.level-head{
+    display:flex;justify-content:space-between;
+    align-items:center;gap:10px;margin-bottom:10px
+}
+.level-head h3{font-size:16px}
+.level-head span{color:var(--red2);font-size:12px;font-weight:bold}
+.progress-track{height:9px;background:#302326;border-radius:20px;overflow:hidden}
+.progress-fill{
+    height:100%;width:0;
+    background:linear-gradient(90deg,#b80e18,#ff555b);
+    border-radius:20px;transition:width .35s ease
+}
+.level-bottom{
+    display:flex;justify-content:space-between;
+    gap:10px;margin-top:9px;font-size:11px;color:var(--muted)
+}
+
+.grid{display:grid;gap:14px}
+.grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.metric-card{
+    background:linear-gradient(145deg,#1d0e11,#100709);
+    border:1px solid var(--border);border-radius:17px;
+    padding:17px;min-width:0;
+    box-shadow:inset 0 1px rgba(255,255,255,.025),0 8px 20px rgba(0,0,0,.15)
+}
+.metric-top{
+    display:flex;justify-content:space-between;
+    align-items:center;gap:8px;margin-bottom:15px
+}
+.metric-label{color:var(--muted);font-size:12px;line-height:1.4}
+.metric-icon{
+    width:36px;height:36px;display:grid;place-items:center;
+    border-radius:11px;background:var(--redTint);
+    font-size:17px;flex-shrink:0
+}
+.metric-value{
+    font-size:clamp(20px,3vw,28px);
+    font-weight:bold;overflow-wrap:anywhere
+}
+.metric-foot{margin-top:8px;font-size:11px;color:var(--muted);line-height:1.5}
+.token-card{
+    background:
+    radial-gradient(circle at 100% 0,rgba(237,28,36,.25),transparent 45%),
+    linear-gradient(135deg,#281014,#100709);
+    border-color:rgba(237,28,36,.45);
+    box-shadow:0 10px 30px rgba(237,28,36,.09)
+}
+.token-card .metric-label{font-size:14px;color:#e9d7d9}
+.token-card .metric-value{
+    color:#ff7077;
+    font-size:clamp(38px,8vw,52px);
+    font-weight:900;letter-spacing:-1px;
+    line-height:1.2;margin-top:5px;
+    text-shadow:0 0 18px rgba(237,28,36,.2)
+}
+.usd-value{color:#ff858a;font-weight:bold;font-size:14px}
+
+.btn{
+    border:0;border-radius:11px;padding:12px 15px;
+    font-weight:bold;font-size:12px
+}
+.btn-gold{
+    color:#fff;background:linear-gradient(135deg,#b80e18,#ed1c24,#ff454b);
+    box-shadow:0 4px 14px rgba(237,28,36,.2)
+}
+.btn-dark{background:#211013;border:1px solid var(--border);color:white}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+
+.quick-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.quick-card{
+    display:flex;flex-direction:column;align-items:center;
+    justify-content:center;text-align:center;gap:10px;
+    min-height:105px;
+    background:linear-gradient(145deg,#1c0e11,#100709);
+    border:1px solid var(--border);border-radius:15px;
+    padding:13px 6px;transition:.2s
+}
+.quick-card:hover{
+    transform:translateY(-2px);border-color:rgba(255,55,65,.65);
+    box-shadow:0 5px 20px rgba(237,28,36,.12)
+}
+.quick-icon{
+    width:42px;height:42px;display:grid;place-items:center;
+    background:var(--redTint);border-radius:13px;font-size:22px
+}
+.quick-card span:last-child{font-size:12px;font-weight:bold;line-height:1.35}
+.admin-only{display:none}
+.admin-only.show{
+    display:flex;border-color:rgba(237,28,36,.65);
+    background:linear-gradient(145deg,#351016,#16080b)
+}
+.bonus-card{
+    background:
+    radial-gradient(circle at 100% 0,rgba(237,28,36,.18),transparent 40%),
+    linear-gradient(145deg,#1b0e11,#100809);
+    border-color:rgba(237,28,36,.3)
+}
+.bonus-amount{color:#ff7077;font-size:24px;font-weight:bold;margin:10px 0}
+.bonus-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:15px}
+.message{font-size:12px;line-height:1.5;color:var(--muted);margin-top:10px}
+.status-dot{
+    width:8px;height:8px;display:inline-block;
+    border-radius:50%;background:var(--green);margin-right:5px
+}
+.ad-box{text-align:center;overflow:hidden}
+.ad-box iframe{width:100%;max-width:100%;border:0}
+.footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 10px 25px;line-height:1.8}
+
+.bottom-nav{
+    position:fixed;left:0;right:0;bottom:0;width:100%;
+    min-height:65px;display:flex;align-items:center;
+    justify-content:space-around;padding:5px 4px calc(5px + env(safe-area-inset-bottom));
+    background:rgba(5,5,5,.98);
+    border-top:1px solid rgba(255,55,65,.2);
+    box-shadow:0 -4px 18px rgba(0,0,0,.4);
+    backdrop-filter:blur(15px);z-index:9999
+}
+.bottom-nav a{
+    flex:1;min-width:0;min-height:50px;
+    display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:4px;color:#aaa;
+    text-decoration:none;font-size:10px;font-weight:600;
+    white-space:nowrap;transition:color .2s
+}
+.bottom-nav a svg{
+    width:23px;height:23px;stroke:currentColor;
+    stroke-width:1.9;fill:none;stroke-linecap:round;
+    stroke-linejoin:round;transition:transform .2s
+}
+.bottom-nav a.active{color:#ff454b;font-weight:800}
+.bottom-nav a.active svg{stroke:#ff454b}
+.bottom-nav a:active svg{transform:scale(.9)}
+
+@media(max-width:850px){
+    .quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px){
+    .container{padding:0 12px}
+    .topbar-inner{min-height:85px}
+    .brand img{width:68px;height:68px}
+    .brand-name{font-size:22px}
+    .menu-toggle,.notification-link{width:41px;height:41px}
+    .page{padding-top:18px}
+    .welcome{align-items:flex-start}
+    .welcome h1{font-size:23px}
+    .member-badge{padding:7px 8px;font-size:10px}
+    .panel{padding:15px;border-radius:15px;margin-bottom:14px}
+    .grid-2{grid-template-columns:1fr;gap:10px}
+    .metric-card{padding:13px 11px;border-radius:13px}
+    .metric-top{margin-bottom:11px}
+    .metric-label{font-size:11px}
+    .metric-icon{width:30px;height:30px;font-size:15px}
+    .metric-value{font-size:21px}
+    .token-card .metric-value{font-size:42px}
+    .metric-foot{font-size:10px}
+    .quick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .quick-card{min-height:94px}
+    .level-icon{width:49px;height:49px;font-size:26px}
+    .level-head h3{font-size:14px}
+    .level-head span{font-size:11px}
+    .header-actions{gap:8px}
+}
+@media(max-width:380px){
+    .bottom-nav{min-height:61px}
+    .bottom-nav a{font-size:9px;gap:3px}
+    .bottom-nav a svg{width:21px;height:21px}
+    .brand img{width:55px;height:55px}
+    .brand-name{font-size:19px}
+    .sidebar{padding:22px 15px}
+}
+</style>
+</head>
+
+<body>
+
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeMenu()" aria-hidden="true"></div>
+
+<aside class="sidebar" id="sidebar" aria-label="Dashboard menu">
+    <div class="sidebar-head">
+        <a class="sidebar-brand" href="dashboard.html" onclick="closeMenu()">
+            <img src="./logo.PNG" alt="CASHORA Logo">
+        </a>
+        <button class="close-menu" type="button" onclick="closeMenu()" aria-label="Close Menu">×</button>
+    </div>
+
+    <p class="menu-label">MAIN MENU</p>
+
+    <a class="menu-link" href="account.html">
+        <svg class="menu-icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>
+        <span>My Account</span>
+    </a>
+
+    <a class="menu-link" href="wallet.html">
+        <svg class="menu-icon" viewBox="0 0 24 24"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4H20v16H5.5A2.5 2.5 0 0 1 3 17.5z"></path><path d="M3 7h15a2 2 0 0 1 2 2v2"></path><path d="M16 13h5"></path><path d="M17 13v.01"></path></svg>
+        <span>Wallet</span>
+    </a>
+
+    <a class="menu-link" href="withdraw.html">
+        <svg class="menu-icon" viewBox="0 0 24 24"><path d="M12 2v20"></path><path d="M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+        <span>Withdraw</span>
+    </a>
+
+    <a class="menu-link" href="tasks.html">
+        <svg class="menu-icon" viewBox="0 0 24 24"><path d="m3 6 2 2 4-4"></path><path d="M12 6h9"></path><path d="m3 16 2 2 4-4"></path><path d="M12 16h9"></path><path d="M12 11h9"></path></svg>
+        <span>My Task</span>
+    </a>
+
+    <a class="menu-link" href="watch-ads.html">
+        <svg class="menu-icon" viewBox="0 0 24 24"><path d="m13 2 1 4"></path><path d="m19 5-2 3"></path><path d="m22 11-4 1"></path><path d="M3 3l17 10-7 2-3 7z"></path></svg>
+        <span>PTC</span>
+    </a>
+
+    <a class="menu-link" href="spin-win.html">
+        <svg class="menu-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 3v9l6.4 6.4"></path><path d="M12 12 5.6 5.6"></path><path d="M12 12h9"></path></svg>
+        <span>Spin Win</span>
+    </a>
+
+    <a class="menu-link" href="referral.html">
+        <svg class="menu-icon" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 21a6.5 6.5 0 0 1 13 0"></path><path d="M17 8h5"></path><path d="M19.5 5.5v5"></path><path d="M17 16a5 5 0 0 1 4.5 5"></path></svg>
+        <span>Invited Friend</span>
+    </a>
+
+    <a class="menu-link" href="campaigns.html">
+        <svg class="menu-icon" viewBox="0 0 24 24"><path d="M3 11v2"></path><path d="M5 10h3l11-5v14L8 14H5z"></path><path d="m8 14 2 7h4l-3-6"></path><path d="M19 9h2"></path><path d="M19 15h2"></path></svg>
+        <span>Campaign</span>
+    </a>
+
+    <a class="menu-link" href="transactions.html">
+        <svg class="menu-icon" viewBox="0 0 24 24"><path d="M7 3h10l4 4v14H7z"></path><path d="M17 3v5h4"></path><path d="M10 13h8"></path><path d="M10 17h8"></path><path d="M10 9h2"></path></svg>
+        <span>Transaction History</span>
+    </a>
+
+    <a class="menu-link" href="notifications.html">
+        <svg class="menu-icon" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg>
+        <span>Notifications</span>
+    </a>
+
+    <a class="menu-link" href="settings.html">
+        <svg class="menu-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.7 2.9-.2-.1a1.7 1.7 0 0 0-1.8.1l-.2.1h-3.4l-.1-.2a1.7 1.7 0 0 0-1.5-1l-.2-.1-1.7-2.9.1-.2a1.7 1.7 0 0 0-.3-1.7l-.1-.2v-3.4l.2-.1a1.7 1.7 0 0 0 .9-1.5l.1-.2 2.9-1.7.2.1a1.7 1.7 0 0 0 1.7-.3l.2-.1h3.4l.1.2a1.7 1.7 0 0 0 1.5.9l.2.1 1.7 2.9-.1.2a1.7 1.7 0 0 0 .3 1.7l.1.2v3.4z" transform="translate(-2 -2)"></path></svg>
+        <span>Settings</span>
+    </a>
+
+    <button class="menu-link logout" type="button" onclick="logoutUser()">
+        <svg class="menu-icon" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5"></path><path d="M15 12H3"></path><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"></path></svg>
+        <span>Logout</span>
+    </button>
+</aside>
+
+<header class="topbar">
+    <div class="container topbar-inner">
+        <a class="brand" href="dashboard.html" aria-label="CASHORA Home">
+            <img src="./logo.PNG" alt="CASHORA Logo">
+            <span class="brand-name"><span class="cash">CASH</span><span class="ora">ORA</span></span>
+        </a>
+
+        <div class="header-actions">
+            <a class="notification-link" href="notifications.html" aria-label="Notifications">
+                <svg viewBox="0 0 24 24">
+                    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path>
+                    <path d="M10 21h4"></path>
+                </svg>
+                <span class="notification-dot" id="notificationDot"></span>
+            </a>
+
+            <button class="menu-toggle" id="menuToggle" type="button"
+                onclick="toggleMenu()" aria-label="Open Menu"
+                aria-expanded="false" aria-controls="sidebar">
+                <span></span><span></span><span></span>
+            </button>
+        </div>
+    </div>
+</header>
+
+<main class="container page">
+
+    <section class="welcome">
+        <div>
+            <h1>Welcome Back! 👋</h1>
+            <p>Your CASHORA dashboard overview</p>
+        </div>
+        <div id="memberBadge" class="member-badge">👤 MEMBER</div>
+    </section>
+
+    <section class="panel">
+        <div class="profile-row">
+            <img id="profileAvatar" class="avatar"
+                src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Crect width='100' height='100' fill='%23202020'/%3E%3Ctext x='50%25' y='57%25' font-size='45' text-anchor='middle' fill='%23ed1c24'%3E%E2%98%BA%3C/text%3E%3C/svg%3E"
+                alt="Profile">
+            <div class="profile-info">
+                <h2 id="username">Loading...</h2>
+                <p id="profileEmail">Loading account...</p>
+                <p id="profileStatus" style="margin-top:6px">
+                    <span class="status-dot"></span>Connected to dashboard
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-title">
+            <div>
+                <h2>🏆 Member Level</h2>
+                <p>Earn points to unlock the next level</p>
+            </div>
+        </div>
+
+        <div class="level-layout">
+            <div class="level-icon" id="levelIcon">🥉</div>
+            <div class="level-main">
+                <div class="level-head">
+                    <h3 id="levelTitle">Bronze Member</h3>
+                    <span id="levelNumber">LEVEL 1</span>
+                </div>
+                <div class="progress-track">
+                    <div id="levelProgress" class="progress-fill"></div>
+                </div>
+                <div class="level-bottom">
+                    <span id="currentPoints">0 XP</span>
+                    <span id="nextLevel">451 XP to Silver</span>
+                </div>
+            </div>
+        </div>
+        <p id="levelNote" class="message">Your member level updates as your points change.</p>
+    </section>
+
+    <section class="grid">
+        <div class="metric-card token-card">
+            <div class="metric-top">
+                <span class="metric-label">Available Tokens</span>
+                <span class="metric-icon">🪙</span>
+            </div>
+            <div id="totalTokens" class="metric-value">0</div>
+            <div class="metric-foot">Estimated USD Value</div>
+            <div id="tokenUsd" class="metric-foot usd-value">$0.00 USD</div>
+            <div class="metric-foot">Conversion: 1,000 Tokens = $1.00 USD</div>
+        </div>
+    </section>
+
+    <section class="panel" style="margin-top:18px">
+        <div class="panel-title">
+            <div>
+                <h2>⚡ Quick Actions</h2>
+                <p>Choose what you want to do next</p>
+            </div>
+        </div>
+
+        <div class="quick-grid">
+            <a class="quick-card" href="tasks.html"><span class="quick-icon">📋</span><span>Available Tasks</span></a>
+            <a class="quick-card" href="watch-ads.html"><span class="quick-icon">▶️</span><span>PTC - Watch Ads</span></a>
+            <a class="quick-card" href="wallet.html"><span class="quick-icon">👛</span><span>Wallet</span></a>
+            <a class="quick-card" href="withdraw.html"><span class="quick-icon">💸</span><span>Withdraw</span></a>
+            <a class="quick-card" href="spin.html"><span class="quick-icon">🎡</span><span>Spin & Win</span></a>
+            <a class="quick-card" href="transactions.html"><span class="quick-icon">🧾</span><span>Transaction History</span></a>
+            <a class="quick-card" href="account.html"><span class="quick-icon">👤</span><span>My Account</span></a>
+            <a class="quick-card admin-only" id="adminPanel" href="admin-ads.html"><span class="quick-icon">🛡️</span><span>Admin Panel</span></a>
+        </div>
+    </section>
+
+    <section class="panel bonus-card">
+        <div class="panel-title">
+            <div>
+                <h2>🎁 Daily Bonus</h2>
+                <p>Claim your free daily wallet tokens</p>
+            </div>
+        </div>
+        <div class="bonus-amount">+5 Tokens 🎉</div>
+        <p class="muted small">Claim 5 free tokens every day. One claim per user per day.</p>
+        <div class="bonus-actions">
+            <button id="bonusButton" class="btn btn-gold" onclick="claimDailyBonus()" disabled>
+                Checking Bonus...
+            </button>
+        </div>
+        <p id="bonusMessage" class="message">Checking your daily bonus status...</p>
+    </section>
+
+    <section class="panel ad-box">
+        <div class="panel-title">
+            <div>
+                <h2>Advertisement</h2>
+                <p>Sponsored content</p>
+            </div>
+        </div>
+        <div id="advertisementContainer">
+            <p class="muted small">Advertisement</p>
+        </div>
+    </section>
+
+    <section class="panel">
+        <button class="btn btn-dark" style="width:100%" onclick="logoutUser()">Log Out</button>
+    </section>
+
+    <div class="footer">
+        © <span id="footerYear">2026</span> CASHORA. All rights reserved.<br>
+        Earn • Learn • Grow
+    </div>
+</main>
+
+<nav class="bottom-nav" aria-label="Main navigation">
+    <a href="dashboard.html" class="active" aria-label="Home" aria-current="page">
+        <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5.5 9.5V21h13V9.5"></path><path d="M9 21v-7h6v7"></path></svg>
+        <span>Home</span>
+    </a>
+    <a href="tasks.html" aria-label="My Tasks">
+        <svg viewBox="0 0 24 24"><path d="m3 6 2 2 4-4"></path><path d="M12 6h9"></path><path d="m3 16 2 2 4-4"></path><path d="M12 16h9"></path><path d="M12 11h9"></path></svg>
+        <span>My Tasks</span>
+    </a>
+    <a href="wallet.html" aria-label="Wallet">
+        <svg viewBox="0 0 24 24"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4H20v16H5.5A2.5 2.5 0 0 1 3 17.5z"></path><path d="M3 7h15a2 2 0 0 1 2 2v2"></path><path d="M16 13h5"></path><path d="M17 13v.01"></path></svg>
+        <span>Wallet</span>
+    </a>
+    <a href="watch-ads.html" aria-label="PTC">
+        <svg viewBox="0 0 24 24"><path d="m13 2 1 4"></path><path d="m19 5-2 3"></path><path d="m22 11-4 1"></path><path d="M3 3l17 10-7 2-3 7z"></path></svg>
+        <span>PTC</span>
+    </a>
+    <a href="account.html" aria-label="Account">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4"></circle><path d="M3.5 21a8.5 8.5 0 0 1 17 0"></path></svg>
+        <span>Account</span>
+    </a>
+</nav>
+
+<script>
+"use strict";
+
+const SUPABASE_URL = "https://zsitqabyplglcppvuetj.supabase.co";
+const SUPABASE_KEY = "sb_publishable_NbGpP3kHSfLH9Yqjd_EgDw_mITmJJ_Z";
+const ADMIN_EMAIL = "earninghubadmin@gmail.com";
+const REFRESH_INTERVAL = 30000;
+const TOKENS_PER_DOLLAR = 1000;
+
+const LEVELS = [
+    {name:"Bronze",min:0,icon:"🥉"},
+    {name:"Silver",min:451,icon:"🥈"},
+    {name:"Gold",min:1000,icon:"🥇"},
+    {name:"Platinum",min:2300,icon:"💎"},
+    {name:"Diamond",min:3500,icon:"👑"}
+];
+
+const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,SUPABASE_KEY,
+    {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}
+);
+
+let currentUser=null;
+let currentProfile=null;
+let refreshTimer=null;
+let refreshInProgress=false;
+let refreshPending=false;
+let realtimeChannel=null;
+let logoutInProgress=false;
+
+const moneyFormatter=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"});
+
+function money(value){
+    const n=Number(value);
+    return moneyFormatter.format(Number.isFinite(n)?n:0);
+}
+function numberFormat(value){
+    const n=Number(value);
+    return (Number.isFinite(n)?n:0).toLocaleString("en-US");
+}
+function setText(id,value){
+    const el=document.getElementById(id);
+    if(el)el.textContent=value;
+}
+function showMessage(id,message,isError=false){
+    const el=document.getElementById(id);
+    if(!el)return;
+    el.textContent=message;
+    el.style.color=isError?"var(--red2)":"var(--muted)";
+}
+
+/* SIDEBAR */
+function toggleMenu(){
+    const isOpen=!document.body.classList.contains("menu-open");
+    if(isOpen)document.body.classList.add("menu-open");
+    else closeMenu();
+
+    const toggle=document.getElementById("menuToggle");
+    if(toggle){
+        toggle.classList.toggle("open",isOpen);
+        toggle.setAttribute("aria-expanded",String(isOpen));
+        toggle.setAttribute("aria-label",isOpen?"Close Menu":"Open Menu");
+    }
+}
+function closeMenu(){
+    document.body.classList.remove("menu-open");
+    const toggle=document.getElementById("menuToggle");
+    if(toggle){
+        toggle.classList.remove("open");
+        toggle.setAttribute("aria-expanded","false");
+        toggle.setAttribute("aria-label","Open Menu");
+    }
+}
+document.addEventListener("keydown",event=>{
+    if(event.key==="Escape")closeMenu();
+});
+document.querySelectorAll(".sidebar .menu-link[href]").forEach(link=>{
+    link.addEventListener("click",closeMenu);
+});
+
+/* AUTHENTICATION */
+async function loadUser(){
+    const {data,error}=await supabaseClient.auth.getSession();
+    if(error)console.error("Unable to get session:",error);
+
+    const session=data?.session;
+    if(!session?.user){
+        window.location.replace("index.html");
+        return;
+    }
+
+    currentUser=session.user;
+    await loadProfile();
+    await setupRealtime();
+    await refreshDashboard();
+
+    if(refreshTimer)clearInterval(refreshTimer);
+    refreshTimer=setInterval(requestDashboardRefresh,REFRESH_INTERVAL);
+}
+
+async function logoutUser(){
+    if(logoutInProgress)return;
+    logoutInProgress=true;
+    closeMenu();
+
+    try{
+        if(refreshTimer){
+            clearInterval(refreshTimer);
+            refreshTimer=null;
+        }
+        if(realtimeChannel){
+            await supabaseClient.removeChannel(realtimeChannel);
+            realtimeChannel=null;
+        }
+        await supabaseClient.auth.signOut();
+    }catch(error){
+        console.error("Logout error:",error);
+    }finally{
+        window.location.replace("index.html");
+    }
+}
+
+supabaseClient.auth.onAuthStateChange((event)=>{
+    if(event==="SIGNED_OUT"&&!logoutInProgress){
+        if(refreshTimer){
+            clearInterval(refreshTimer);
+            refreshTimer=null;
+        }
+        window.location.replace("index.html");
+    }
+});
+
+/* PROFILE */
+async function loadProfile(){
+    if(!currentUser)return;
+
+    const {data,error}=await supabaseClient
+        .from("profiles")
+        .select("id,username,avatar_url,created_at,is_admin,status")
+        .eq("id",currentUser.id)
+        .maybeSingle();
+
+    if(error)console.error("Profile load error:",error);
+    currentProfile=data||null;
+
+    const username=currentProfile?.username||
+        currentUser.user_metadata?.username||
+        currentUser.user_metadata?.full_name||
+        currentUser.email?.split("@")[0]||"Member";
+
+    setText("username",username);
+    setText("profileEmail",currentUser.email||"");
+
+    const avatar=document.getElementById("profileAvatar");
+    if(avatar&&currentProfile?.avatar_url){
+        avatar.src=currentProfile.avatar_url;
+        avatar.onerror=function(){
+            avatar.onerror=null;
+            avatar.src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Crect width='100' height='100' fill='%23202020'/%3E%3Ctext x='50%25' y='57%25' font-size='35' text-anchor='middle' fill='%23ed1c24'%3E"+
+                encodeURIComponent(username.charAt(0).toUpperCase())+
+                "%3C/text%3E%3C/svg%3E";
+        };
+    }
+
+    const isAdmin=currentProfile?.is_admin===true||
+        String(currentUser.email||"").toLowerCase()===ADMIN_EMAIL.toLowerCase();
+
+    const badge=document.getElementById("memberBadge");
+    if(badge)badge.textContent=isAdmin?"🛡️ ADMIN":"👤 MEMBER";
+
+    const adminPanel=document.getElementById("adminPanel");
+    if(adminPanel)adminPanel.classList.toggle("show",isAdmin);
+}
+
+/* XP AND MEMBER LEVEL */
+async function loadPointsAndLevel(){
+    if(!currentUser)return;
+
+    const {data,error}=await supabaseClient
+        .from("profiles").select("xp").eq("id",currentUser.id).maybeSingle();
+
+    if(error){
+        console.error("XP load error:",error);
+        showMessage("levelNote","Unable to load XP. Please check database permissions.",true);
+        return;
+    }
+
+    renderMemberLevel(Math.max(0,Number(data?.xp)||0));
+}
+
+function renderMemberLevel(points){
+    let levelIndex=0;
+
+    for(let i=0;i<LEVELS.length;i++){
+        if(points>=LEVELS[i].min)levelIndex=i;
+    }
+
+    const current=LEVELS[levelIndex];
+    const next=LEVELS[levelIndex+1];
+
+    setText("levelTitle",current.name+" Member");
+    setText("levelIcon",current.icon);
+    setText("levelNumber","LEVEL "+(levelIndex+1));
+    setText("currentPoints",numberFormat(points)+" XP");
+
+    const progressEl=document.getElementById("levelProgress");
+
+    if(next){
+        const range=next.min-current.min;
+        const progress=Math.max(0,Math.min(100,((points-current.min)/range)*100));
+
+        if(progressEl)progressEl.style.width=progress+"%";
+
+        setText("nextLevel",numberFormat(Math.max(0,next.min-points))+" XP to "+next.name);
+        showMessage(
+            "levelNote",
+            numberFormat(points)+" total XP. "+
+            numberFormat(Math.max(0,next.min-points))+" more XP to reach "+next.name+"."
+        );
+    }else{
+        if(progressEl)progressEl.style.width="100%";
+        setText("nextLevel","Highest Level Reached");
+        showMessage("levelNote","Congratulations! You have reached Diamond level.");
+    }
+}
+
+/* TOKEN VALUE */
+function renderTokenBalance(tokens){
+    const totalTokens=Math.max(0,Number(tokens)||0);
+    const usdValue=totalTokens/TOKENS_PER_DOLLAR;
+
+    setText("totalTokens",numberFormat(totalTokens));
+    setText("tokenUsd",money(usdValue)+" USD");
+}
+
+async function loadWallet(){
+    if(!currentUser)return;
+
+    const {data,error}=await supabaseClient
+        .from("wallets")
+        .select("tokens")
+        .eq("user_id",currentUser.id)
+        .maybeSingle();
+
+    if(error){
+        console.error("Wallet load error:",error);
+        setText("totalTokens","Unavailable");
+        setText("tokenUsd","Unable to calculate token value");
+        return;
+    }
+
+    renderTokenBalance(Math.max(0,Number(data?.tokens)||0));
+}
+
+/* SRI LANKA DATE */
+function getSriLankaDate(){
+    const parts=new Intl.DateTimeFormat("en-GB",{
+        timeZone:"Asia/Colombo",
+        year:"numeric",
+        month:"2-digit",
+        day:"2-digit"
+    }).formatToParts(new Date());
+
+    const values={};
+    parts.forEach(part=>values[part.type]=part.value);
+
+    return `${values.year}-${values.month}-${values.day}`;
+}
+
+/* DAILY BONUS STATUS */
+async function loadDailyBonus(){
+    if(!currentUser)return;
+
+    const button=document.getElementById("bonusButton");
+    if(!button)return;
+
+    button.disabled=true;
+    button.textContent="Checking Bonus...";
+
+    try{
+        const today=getSriLankaDate();
+
+        const {data,error}=await supabaseClient
+            .from("daily_token_claims")
+            .select("id")
+            .eq("user_id",currentUser.id)
+            .eq("claim_date",today)
+            .limit(1);
+
+        if(error)throw error;
+
+        const alreadyClaimed=(data||[]).length>0;
+
+        if(alreadyClaimed){
+            button.disabled=true;
+            button.textContent="Bonus Already Claimed";
+            showMessage("bonusMessage","You have already claimed today's 5 tokens.");
+        }else{
+            button.disabled=false;
+            button.textContent="Claim Daily Bonus";
+            showMessage("bonusMessage","Your daily 5 tokens are ready to claim!");
+        }
+    }catch(error){
+        console.error("Daily bonus status error:",error);
+        button.disabled=true;
+        button.textContent="Try Again Later";
+        showMessage("bonusMessage","Unable to check bonus status. Please refresh and try again.",true);
+    }
+}
+
+/* CLAIM DAILY BONUS */
+async function claimDailyBonus(){
+    const button=document.getElementById("bonusButton");
+
+    if(!currentUser||!button||button.disabled)return;
+
+    button.disabled=true;
+    button.textContent="Processing...";
+
+    try{
+        const {data,error}=await supabaseClient.rpc("claim_daily_bonus");
+        if(error)throw error;
+
+        let result=data;
+
+        if(typeof result==="string"){
+            try{
+                result=JSON.parse(result);
+            }catch(parseError){
+                throw new Error("Invalid bonus response from server.");
+            }
+        }
+
+        if(!result||result.success!==true){
+            showMessage("bonusMessage",result?.message||"Daily bonus could not be claimed.",true);
+            await loadDailyBonus();
+            return;
+        }
+
+        button.disabled=true;
+        button.textContent="Bonus Already Claimed";
+        showMessage("bonusMessage","Success! 5 tokens have been added to your wallet.");
+
+        await Promise.all([loadWallet(),loadDailyBonus()]);
+    }catch(error){
+        console.error("Daily bonus claim error:",error);
+        showMessage("bonusMessage",error.message||"Unable to claim daily bonus. Please try again.",true);
+        await loadDailyBonus();
+    }
+}
+
+/* EARNINGS FILTER */
+function isEarningTransaction(row){
+    const type=String(row.type||"").trim().toLowerCase();
+    const description=String(row.description||"").trim().toLowerCase();
+
+    if(!type)return false;
+
+    const excluded=[
+        "withdraw","debit","purchase","payment",
+        "refund","spend","transfer","deposit","cashout","cash out"
+    ];
+
+    if(excluded.some(word=>type.includes(word)))return false;
+
+    const allowed=["earn","reward","bonus","credit","task","daily"];
+    if(!allowed.some(word=>type.includes(word)))return false;
+
+    const amount=Number(row.amount);
+    if(!Number.isFinite(amount)||amount<=0)return false;
+
+    const genericTypes=["credit","daily","bonus"];
+
+    if(genericTypes.includes(type)){
+        const descAllowed=["earn","reward","bonus","task","daily"]
+            .some(word=>description.includes(word));
+
+        if(!descAllowed)return false;
+    }
+
+    return true;
+}
+
+async function loadEarnings(){
+    if(!currentUser)return;
+
+    const {data,error}=await supabaseClient
+        .from("transactions")
+        .select("user_id,type,amount,description,created_at")
+        .eq("user_id",currentUser.id)
+        .order("created_at",{ascending:true});
+
+    if(error){
+        console.error("Earnings query error:",error);
+        return;
+    }
+
+    const earnings=(data||[]).filter(isEarningTransaction);
+
+    const total=earnings.reduce((sum,row)=>{
+        const amount=Number(row.amount)||0;
+        const type=String(row.type||"").trim().toLowerCase();
+
+        return sum+(type==="token_reward"?amount/TOKENS_PER_DOLLAR:amount);
+    },0);
+
+    console.log("Total qualifying earnings:",money(total));
+}
+
+/* NOTIFICATIONS */
+async function loadNotificationCount(){
+    if(!currentUser)return;
+
+    const {count,error}=await supabaseClient
+        .from("notifications")
+        .select("id",{count:"exact",head:true})
+        .eq("user_id",currentUser.id)
+        .eq("is_read",false);
+
+    if(error){
+        console.warn("Notification count unavailable:",error);
+        return;
+    }
+
+    const dot=document.getElementById("notificationDot");
+
+    if(dot){
+        dot.classList.toggle("show",Number(count)>0);
+    }
+}
+
+/* REALTIME */
+async function setupRealtime(){
+    if(realtimeChannel){
+        try{
+            await supabaseClient.removeChannel(realtimeChannel);
+        }catch(error){
+            console.warn("Realtime cleanup:",error);
+        }
+    }
+
+    realtimeChannel=supabaseClient.channel("cashora-dashboard-data")
+        .on("postgres_changes",{
+            event:"*",schema:"public",table:"wallets"
+        },payload=>{
+            const row=payload.new||payload.old;
+            if(row?.user_id===currentUser?.id)requestDashboardRefresh();
+        })
+        .on("postgres_changes",{
+            event:"*",schema:"public",table:"daily_token_claims"
+        },payload=>{
+            const row=payload.new||payload.old;
+            if(row?.user_id===currentUser?.id)requestDashboardRefresh();
+        })
+        .on("postgres_changes",{
+            event:"*",schema:"public",table:"transactions"
+        },payload=>{
+            const row=payload.new||payload.old;
+            if(row?.user_id===currentUser?.id)requestDashboardRefresh();
+        })
+        .on("postgres_changes",{
+            event:"*",schema:"public",table:"notifications"
+        },payload=>{
+            const row=payload.new||payload.old;
+            if(row?.user_id===currentUser?.id)loadNotificationCount();
+        })
+        .on("postgres_changes",{
+            event:"*",schema:"public",table:"profiles"
+        },payload=>{
+            const row=payload.new||payload.old;
+
+            if(row?.id===currentUser?.id){
+                loadProfile();
+                requestDashboardRefresh();
+            }
+        })
+        .subscribe(status=>{
+            if(status==="CHANNEL_ERROR"){
+                console.warn("Dashboard realtime subscription failed. Polling remains enabled.");
+            }
+        });
+}
+
+/* SAFE REFRESH QUEUE */
+async function requestDashboardRefresh(){
+    if(refreshInProgress){
+        refreshPending=true;
+        return;
+    }
+    return refreshDashboard();
+}
+
+async function refreshDashboard(){
+    if(refreshInProgress){
+        refreshPending=true;
+        return;
+    }
+
+    refreshInProgress=true;
+
+    try{
+        do{
+            refreshPending=false;
+
+            const results=await Promise.allSettled([
+                loadPointsAndLevel(),
+                loadWallet(),
+                loadDailyBonus(),
+                loadNotificationCount(),
+                loadEarnings()
+            ]);
+
+            results.forEach((result,index)=>{
+                if(result.status==="rejected"){
+                    console.error("Dashboard refresh task failed:",index,result.reason);
+                }
+            });
+        }while(refreshPending);
+    }finally{
+        refreshInProgress=false;
+    }
+}
+
+/* INITIALIZATION */
+setText("footerYear",new Date().getFullYear());
+
+document.addEventListener("visibilitychange",()=>{
+    if(document.visibilityState==="visible"){
+        requestDashboardRefresh();
+    }
+});
+
+loadUser();
+</script>
+
+</body>
+</html>
