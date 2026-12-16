@@ -1,0 +1,2093 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+
+<title>CASHORA - Referral</title>
+<meta name="description" content="Invite friends to CASHORA, share your referral link, and track your referrals and rewards.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://earninghub.pages.dev/referral.html">
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{
+ box-sizing:border-box;
+ margin:0;
+ padding:0;
+ font-family:Arial,sans-serif;
+}
+
+:root{
+ --bg:#080506;
+ --panel:#14090b;
+ --panel2:#1d0c0f;
+ --red:#ed1c24;
+ --red2:#ff454d;
+ --redTint:rgba(237,28,36,.13);
+ --text:#fff;
+ --muted:#b8a7a9;
+ --border:rgba(255,55,65,.2);
+ --green:#38d996;
+}
+
+body{
+ background:
+ radial-gradient(circle at 15% 0%,rgba(237,28,36,.12),transparent 35%),
+ radial-gradient(circle at 90% 35%,rgba(237,28,36,.07),transparent 30%),
+ var(--bg);
+ color:var(--text);
+ min-height:100vh;
+ padding-bottom:90px;
+}
+
+a{
+ color:inherit;
+ text-decoration:none;
+}
+
+button{
+ font-family:inherit;
+}
+
+/* HEADER */
+
+.topbar{
+ height:96px;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ padding:0 22px;
+ background:rgba(8,4,5,.96);
+ backdrop-filter:blur(14px);
+ border-bottom:1px solid var(--border);
+ position:sticky;
+ top:0;
+ z-index:1000;
+}
+
+.brand{
+ display:flex;
+ align-items:center;
+ gap:10px;
+ min-width:0;
+}
+
+.brand img{
+ width:76px;
+ height:76px;
+ object-fit:contain;
+}
+
+.brand-name{
+ font-size:25px;
+ font-weight:900;
+ letter-spacing:.5px;
+ white-space:nowrap;
+}
+
+.brand-name span{
+ color:var(--red2);
+}
+
+.header-actions{
+ display:flex;
+ align-items:center;
+ gap:12px;
+}
+
+.notification{
+ width:44px;
+ height:44px;
+ border:1px solid var(--border);
+ border-radius:13px;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ position:relative;
+ background:var(--panel);
+}
+
+.notification svg{
+ width:22px;
+ height:22px;
+ stroke:#fff;
+ fill:none;
+ stroke-width:1.8;
+}
+
+.notification-dot{
+ display:none;
+ position:absolute;
+ width:8px;
+ height:8px;
+ background:var(--red2);
+ border-radius:50%;
+ top:8px;
+ right:8px;
+}
+
+.notification-dot.show{
+ display:block;
+}
+
+.menu-toggle{
+ width:45px;
+ height:45px;
+ border:1px solid var(--border);
+ border-radius:13px;
+ background:var(--panel);
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:center;
+ gap:5px;
+ cursor:pointer;
+}
+
+.menu-toggle span{
+ width:21px;
+ height:2px;
+ background:var(--red2);
+ border-radius:3px;
+ transition:.25s;
+}
+
+.menu-toggle.open span:nth-child(1){
+ transform:translateY(7px) rotate(45deg);
+}
+
+.menu-toggle.open span:nth-child(2){
+ opacity:0;
+}
+
+.menu-toggle.open span:nth-child(3){
+ transform:translateY(-7px) rotate(-45deg);
+}
+
+/* SIDEBAR */
+
+.sidebar-overlay{
+ position:fixed;
+ inset:0;
+ background:rgba(0,0,0,.7);
+ z-index:2000;
+ opacity:0;
+ visibility:hidden;
+ transition:.25s;
+}
+
+.sidebar{
+ position:fixed;
+ top:0;
+ left:0;
+ width:285px;
+ max-width:82%;
+ height:100dvh;
+ overflow-y:auto;
+ background:linear-gradient(160deg,#1b0b11,#090909 75%);
+ border-right:1px solid #4a1725;
+ z-index:2001;
+ transform:translateX(-105%);
+ transition:transform .3s ease;
+ padding:18px 15px 25px;
+}
+
+body.menu-open .sidebar{
+ transform:translateX(0);
+}
+
+body.menu-open .sidebar-overlay{
+ opacity:1;
+ visibility:visible;
+}
+
+.sidebar-header{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ padding-bottom:17px;
+ border-bottom:1px solid var(--border);
+}
+
+.sidebar-logo{
+ width:145px;
+ height:65px;
+ object-fit:contain;
+}
+
+.sidebar-close{
+ width:38px;
+ height:38px;
+ border:1px solid var(--border);
+ border-radius:10px;
+ color:#fff;
+ background:var(--panel2);
+ font-size:24px;
+ cursor:pointer;
+}
+
+.menu-group{
+ margin-top:22px;
+}
+
+.menu-group-title{
+ font-size:11px;
+ font-weight:800;
+ letter-spacing:1.2px;
+ color:#e36a72;
+ margin:0 0 9px 10px;
+}
+
+.menu-link{
+ display:flex;
+ align-items:center;
+ gap:12px;
+ min-height:48px;
+ padding:10px 12px;
+ border-radius:11px;
+ color:#e8dfe0;
+ font-size:14px;
+ font-weight:600;
+ margin-bottom:5px;
+ border-left:3px solid transparent;
+}
+
+.menu-link svg{
+ width:19px;
+ height:19px;
+ stroke:#c7b9bb;
+ fill:none;
+ stroke-width:1.8;
+ flex-shrink:0;
+}
+
+.menu-link:hover,
+.menu-link.active{
+ background:var(--redTint);
+ border-left-color:var(--red);
+ color:#fff;
+}
+
+.menu-link:hover svg,
+.menu-link.active svg{
+ stroke:var(--red2);
+}
+
+.logout-button{
+ width:100%;
+ display:flex;
+ align-items:center;
+ gap:12px;
+ min-height:48px;
+ padding:10px 12px;
+ border:1px solid rgba(237,28,36,.25);
+ border-radius:11px;
+ background:rgba(237,28,36,.1);
+ color:#ff777d;
+ font-size:14px;
+ font-weight:bold;
+ cursor:pointer;
+ margin-top:22px;
+}
+
+.logout-button svg{
+ width:19px;
+ height:19px;
+ stroke:currentColor;
+ fill:none;
+ stroke-width:1.8;
+}
+
+/* PAGE */
+
+.page{
+ width:100%;
+ max-width:1160px;
+ margin:auto;
+ padding:25px 20px 30px;
+}
+
+.page-heading small{
+ color:var(--red2);
+ font-size:12px;
+ font-weight:800;
+ letter-spacing:1px;
+}
+
+.page-heading h1{
+ font-size:29px;
+ margin-top:7px;
+ font-weight:900;
+}
+
+.subtitle{
+ color:var(--muted);
+ font-size:13px;
+ line-height:1.6;
+ margin-top:8px;
+}
+
+/* REFERRAL CODE */
+
+.referral-card{
+ background:
+ radial-gradient(circle at 90% 10%,rgba(255,69,77,.22),transparent 35%),
+ linear-gradient(135deg,#240b10,#100709);
+ border:1px solid rgba(255,69,77,.35);
+ border-radius:20px;
+ padding:23px;
+ margin-top:23px;
+ box-shadow:0 12px 35px rgba(0,0,0,.2);
+}
+
+.referral-card small{
+ color:#d6bfc2;
+ font-size:12px;
+}
+
+.referral-code{
+ font-size:30px;
+ font-weight:900;
+ letter-spacing:2px;
+ margin-top:9px;
+ word-break:break-all;
+ color:#fff;
+}
+
+.copy-button{
+ width:100%;
+ border:0;
+ background:linear-gradient(135deg,var(--red),var(--red2));
+ color:#fff;
+ padding:14px;
+ border-radius:11px;
+ font-weight:800;
+ margin-top:17px;
+ cursor:pointer;
+ font-size:14px;
+ box-shadow:0 5px 18px rgba(237,28,36,.2);
+}
+
+.copy-button:active{
+ transform:scale(.98);
+}
+
+/* LINK */
+
+.link-box{
+ background:var(--panel);
+ border:1px solid var(--border);
+ border-radius:16px;
+ padding:18px;
+ margin-top:15px;
+}
+
+.link-label{
+ font-size:13px;
+ font-weight:800;
+ color:#fff;
+}
+
+.referral-link{
+ font-size:12px;
+ color:var(--muted);
+ line-height:1.6;
+ margin-top:9px;
+ word-break:break-all;
+}
+
+/* STATS */
+
+.stats{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:13px;
+ margin-top:15px;
+}
+
+.stat{
+ background:var(--panel);
+ border:1px solid var(--border);
+ border-radius:16px;
+ padding:19px;
+ position:relative;
+ overflow:hidden;
+}
+
+.stat::after{
+ content:"";
+ position:absolute;
+ right:-20px;
+ top:-25px;
+ width:75px;
+ height:75px;
+ border-radius:50%;
+ background:var(--stat-tint);
+}
+
+.stat.total{
+ --stat-color:#55a7ff;
+ --stat-tint:rgba(85,167,255,.12);
+ border-color:rgba(85,167,255,.25);
+}
+
+.stat.rewarded{
+ --stat-color:#38d996;
+ --stat-tint:rgba(56,217,150,.12);
+ border-color:rgba(56,217,150,.25);
+}
+
+.stat small{
+ display:block;
+ font-size:12px;
+ color:var(--muted);
+}
+
+.stat strong{
+ display:block;
+ font-size:27px;
+ margin-top:8px;
+ color:var(--stat-color);
+}
+
+/* APPLY */
+
+.apply-card{
+ background:var(--panel);
+ border:1px solid rgba(167,139,250,.25);
+ border-radius:16px;
+ padding:19px;
+ margin-top:15px;
+}
+
+.apply-card h2{
+ font-size:18px;
+}
+
+.apply-card p{
+ font-size:13px;
+ color:var(--muted);
+ line-height:1.6;
+ margin-top:7px;
+}
+
+.apply-row{
+ display:flex;
+ gap:9px;
+ margin-top:15px;
+}
+
+.apply-row input{
+ flex:1;
+ min-width:0;
+ padding:13px;
+ border:1px solid rgba(167,139,250,.35);
+ background:#0b080a;
+ color:#fff;
+ border-radius:10px;
+ font-size:14px;
+ outline:none;
+ text-transform:uppercase;
+}
+
+.apply-row input:focus{
+ border-color:#a78bfa;
+}
+
+.apply-row input::placeholder{
+ color:#807477;
+}
+
+.apply-row button{
+ border:0;
+ background:linear-gradient(135deg,#7755d8,#a78bfa);
+ color:#fff;
+ padding:0 20px;
+ border-radius:10px;
+ font-weight:800;
+ cursor:pointer;
+}
+
+.apply-row button:disabled{
+ opacity:.5;
+}
+
+/* MESSAGE */
+
+.message{
+ display:none;
+ margin-top:12px;
+ padding:12px;
+ border-radius:10px;
+ background:rgba(255,255,255,.07);
+ border:1px solid var(--border);
+ color:#fff;
+ font-size:13px;
+ line-height:1.5;
+}
+
+/* REFERRALS */
+
+.section{
+ margin-top:30px;
+}
+
+.section h2{
+ font-size:20px;
+ margin-bottom:14px;
+}
+
+.referral-list{
+ display:flex;
+ flex-direction:column;
+ gap:11px;
+}
+
+.referral-item{
+ background:var(--panel);
+ border:1px solid var(--border);
+ border-radius:15px;
+ padding:16px;
+}
+
+.referral-item-top{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:10px;
+}
+
+.referral-user{
+ font-size:14px;
+ font-weight:800;
+ word-break:break-all;
+}
+
+.status{
+ font-size:11px;
+ font-weight:800;
+ padding:6px 9px;
+ border-radius:7px;
+ background:rgba(255,255,255,.1);
+ color:#ddd;
+ white-space:nowrap;
+}
+
+.status.rewarded{
+ background:rgba(56,217,150,.15);
+ color:#38d996;
+ border:1px solid rgba(56,217,150,.25);
+}
+
+.status.qualified{
+ background:rgba(85,167,255,.15);
+ color:#72b8ff;
+ border:1px solid rgba(85,167,255,.25);
+}
+
+.referral-item small{
+ display:block;
+ font-size:11px;
+ color:#9c8d90;
+ margin-top:9px;
+}
+
+/* EMPTY */
+
+.empty{
+ display:none;
+ background:var(--panel);
+ border:1px dashed rgba(255,55,65,.3);
+ border-radius:16px;
+ padding:32px 20px;
+ text-align:center;
+ color:var(--muted);
+}
+
+.empty-icon{
+ font-size:35px;
+ margin-bottom:12px;
+}
+
+.empty strong{
+ display:block;
+ color:#fff;
+ font-size:16px;
+}
+
+.empty p{
+ font-size:13px;
+ line-height:1.6;
+ margin-top:7px;
+}
+
+/* INFO */
+
+.info{
+ background:linear-gradient(135deg,rgba(245,185,76,.09),rgba(245,185,76,.025));
+ border:1px solid rgba(245,185,76,.25);
+ border-radius:16px;
+ padding:19px;
+ margin-top:25px;
+}
+
+.info strong{
+ font-size:15px;
+ color:#f5c66c;
+}
+
+.info p{
+ font-size:13px;
+ color:var(--muted);
+ line-height:1.7;
+ margin-top:8px;
+}
+
+/* FOOTER */
+
+footer{
+ text-align:center;
+ padding:35px 0 20px;
+ color:#807477;
+ font-size:12px;
+}
+
+/* BOTTOM NAV */
+
+.bottom-nav{
+ position:fixed;
+ left:0;
+ right:0;
+ bottom:0;
+ z-index:900;
+ display:flex;
+ justify-content:space-around;
+ align-items:center;
+ min-height:68px;
+ padding:7px 5px calc(7px + env(safe-area-inset-bottom));
+ background:rgba(10,5,7,.97);
+ backdrop-filter:blur(14px);
+ border-top:1px solid var(--border);
+}
+
+.bottom-nav a{
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:center;
+ gap:5px;
+ min-width:55px;
+ color:#958588;
+ font-size:10px;
+ font-weight:700;
+}
+
+.bottom-nav svg{
+ width:21px;
+ height:21px;
+ stroke:currentColor;
+ fill:none;
+ stroke-width:1.8;
+}
+
+.bottom-nav a:hover{
+ color:var(--red2);
+}
+
+/* MOBILE */
+
+@media(max-width:600px){
+ .topbar{
+  height:85px;
+  padding:0 13px;
+ }
+ .brand img{
+  width:68px;
+  height:68px;
+ }
+ .brand-name{
+  font-size:22px;
+ }
+ .header-actions{
+  gap:8px;
+ }
+ .notification{
+  width:41px;
+  height:41px;
+ }
+ .menu-toggle{
+  width:41px;
+  height:41px;
+ }
+ .page{
+  padding:22px 12px 25px;
+ }
+ .page-heading h1{
+  font-size:26px;
+ }
+ .referral-code{
+  font-size:26px;
+ }
+ .apply-row{
+  flex-direction:column;
+ }
+ .apply-row button{
+  height:45px;
+ }
+ .referral-card{
+  padding:20px;
+ }
+ .stat{
+  padding:16px;
+ }
+ .stat strong{
+  font-size:24px;
+ }
+ .bottom-nav a{
+  min-width:48px;
+ }
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- HEADER -->
+
+<header class="topbar">
+
+<a class="brand" href="dashboard.html">
+ <img src="./logo.PNG" alt="CASHORA Logo">
+ <div class="brand-name">CASH<span>ORA</span></div>
+</a>
+
+<div class="header-actions">
+
+<a class="notification" href="notifications.html" aria-label="Notifications">
+ <svg viewBox="0 0 24 24">
+  <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path>
+  <path d="M10 21h4"></path>
+ </svg>
+ <span class="notification-dot" id="notificationDot"></span>
+</a>
+
+<button class="menu-toggle" id="menuToggle" type="button"
+ onclick="toggleMenu()" aria-label="Open Menu" aria-expanded="false">
+ <span></span>
+ <span></span>
+ <span></span>
+</button>
+
+</div>
+</header>
+
+<!-- SIDEBAR OVERLAY -->
+
+<div class="sidebar-overlay" id="sidebarOverlay"
+ onclick="closeMenu()" aria-hidden="true"></div>
+
+<!-- SIDEBAR -->
+
+<aside class="sidebar" id="sidebar" aria-label="Dashboard menu">
+
+<div class="sidebar-header">
+ <a href="dashboard.html">
+  <img class="sidebar-logo" src="./logo.PNG" alt="CASHORA">
+ </a>
+ <button class="sidebar-close" type="button"
+ onclick="closeMenu()" aria-label="Close Menu">×</button>
+</div>
+
+<div class="menu-group">
+ <div class="menu-group-title">ACCOUNT</div>
+
+ <a class="menu-link" href="account.html">
+  <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 3-7 8-7s8 3 8 7"></path></svg>
+  My Account
+ </a>
+
+ <a class="menu-link" href="settings.html">
+  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19 13.5a7 7 0 0 0 0-3l2-1.5-2-3.5-2.4 1a8 8 0 0 0-2.6-1.5L13.5 3h-4L9 5a8 8 0 0 0-2.6 1.5L4 5.5 2 9l2 1.5a7 7 0 0 0 0 3L2 15l2 3.5 2.4-1A8 8 0 0 0 9 19l.5 2h4l.5-2a8 8 0 0 0 2.6-1.5l2.4 1 2-3.5z"></path></svg>
+  Settings
+ </a>
+</div>
+
+<div class="menu-group">
+ <div class="menu-group-title">EARN MONEY</div>
+
+ <a class="menu-link" href="tasks.html">
+  <svg viewBox="0 0 24 24"><path d="M9 5h11M9 12h11M9 19h11"></path><path d="m3 5 1 1 2-2M3 12l1 1 2-2M3 19l1 1 2-2"></path></svg>
+  My Task
+ </a>
+
+ <a class="menu-link" href="watch-ads.html">
+  <svg viewBox="0 0 24 24"><path d="m9 6 10 6-10 6z"></path><rect x="3" y="3" width="18" height="18" rx="3"></rect></svg>
+  PTC
+ </a>
+
+ <a class="menu-link" href="campaigns.html">
+  <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 9h10M7 13h7"></path></svg>
+  Campaign
+ </a>
+</div>
+
+<div class="menu-group">
+ <div class="menu-group-title">WALLET</div>
+
+ <a class="menu-link" href="wallet.html">
+  <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="15" rx="3"></rect><path d="M2 9h20M16 15h2"></path></svg>
+  Wallet
+ </a>
+
+ <a class="menu-link" href="withdraw.html">
+  <svg viewBox="0 0 24 24"><path d="M12 3v18M5 10l7-7 7 7"></path></svg>
+  Withdraw
+ </a>
+</div>
+
+<div class="menu-group">
+ <div class="menu-group-title">REWARDS & REFERRALS</div>
+
+ <a class="menu-link" href="spin-win.html">
+  <svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"></path><circle cx="12" cy="12" r="9"></circle></svg>
+  Spin Win
+ </a>
+
+ <a class="menu-link active" href="referral.html">
+  <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M20 8v6M23 11h-6"></path></svg>
+  Invited Friend
+ </a>
+</div>
+
+<div class="menu-group">
+ <div class="menu-group-title">ACTIVITY</div>
+
+ <a class="menu-link" href="transactions.html">
+  <svg viewBox="0 0 24 24"><path d="M4 4v6h6M20 20v-6h-6"></path><path d="M5 15a8 8 0 0 0 14 2M19 9A8 8 0 0 0 5 7"></path></svg>
+  Transaction History
+ </a>
+
+ <a class="menu-link" href="notifications.html">
+  <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg>
+  Notifications
+ </a>
+</div>
+
+<button class="logout-button" type="button" onclick="logoutUser()">
+ <svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3"></path><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"></path></svg>
+ Logout
+</button>
+
+</aside>
+
+<!-- MAIN PAGE -->
+
+<main class="page">
+
+<div class="page-heading">
+ <small>CASHORA</small>
+ <h1>Refer & Earn</h1>
+ <p class="subtitle">
+  Invite friends to CASHORA and track your referrals here.
+ </p>
+</div>
+
+<!-- REFERRAL CODE -->
+
+<div class="referral-card">
+
+ <small>Your Referral Code</small>
+
+ <div id="referralCode" class="referral-code">
+  Loading...
+ </div>
+
+ <button id="copyButton" class="copy-button"
+ type="button" onclick="copyReferralLink()">
+  Copy Referral Link
+ </button>
+
+</div>
+
+<!-- REFERRAL LINK -->
+
+<div class="link-box">
+
+ <div class="link-label">Your Referral Link</div>
+
+ <div id="referralLink" class="referral-link">
+  Loading...
+ </div>
+
+</div>
+
+<!-- STATS -->
+
+<div class="stats">
+
+ <div class="stat total">
+  <small>Total Referrals</small>
+  <strong id="totalReferrals">0</strong>
+ </div>
+
+ <div class="stat rewarded">
+  <small>Rewarded Referrals</small>
+  <strong id="rewardedReferrals">0</strong>
+ </div>
+
+</div>
+
+<!-- APPLY REFERRAL -->
+
+<div class="apply-card">
+
+ <h2>Have a Referral Code?</h2>
+
+ <p>
+  If someone invited you to CASHORA, enter their referral code below.
+ </p>
+
+ <div class="apply-row">
+
+  <input
+   id="referralInput"
+   type="text"
+   maxlength="20"
+   placeholder="Enter referral code"
+   autocomplete="off"
+  >
+
+  <button id="applyButton" type="button"
+  onclick="applyReferral()">
+   Apply
+  </button>
+
+ </div>
+
+ <div id="message" class="message"></div>
+
+</div>
+
+<!-- REFERRAL LIST -->
+
+<div class="section">
+
+ <h2>Your Referrals</h2>
+
+ <div id="referralList" class="referral-list"></div>
+
+ <div id="empty" class="empty">
+
+  <div class="empty-icon">👥</div>
+
+  <strong>No referrals yet</strong>
+
+  <p>
+   Share your referral link with friends to start building your referral network.
+  </p>
+
+ </div>
+
+</div>
+
+<!-- INFO -->
+
+<div class="info">
+
+ <strong>How referrals work</strong>
+
+ <p>
+  Share your unique referral link with friends. When someone joins using your link, the referral is recorded. Eligible referrals can later receive rewards according to CASHORA's referral rules.
+ </p>
+
+</div>
+
+<footer>
+ © 2026 CASHORA
+</footer>
+
+</main>
+
+<!-- BOTTOM NAVIGATION -->
+
+<nav class="bottom-nav" aria-label="Bottom navigation">
+
+ <a href="dashboard.html">
+  <svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"></path></svg>
+  <span>Home</span>
+ </a>
+
+ <a href="tasks.html">
+  <svg viewBox="0 0 24 24"><path d="M9 5h11M9 12h11M9 19h11"></path><path d="m3 5 1 1 2-2M3 12l1 1 2-2M3 19l1 1 2-2"></path></svg>
+  <span>My Tasks</span>
+ </a>
+
+ <a href="wallet.html">
+  <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="15" rx="3"></rect><path d="M2 9h20M16 15h2"></path></svg>
+  <span>Wallet</span>
+ </a>
+
+ <a href="watch-ads.html">
+  <svg viewBox="0 0 24 24"><path d="m9 6 10 6-10 6z"></path><rect x="3" y="3" width="18" height="18" rx="3"></rect></svg>
+  <span>PTC</span>
+ </a>
+
+ <a href="account.html">
+  <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 3-7 8-7s8 3 8 7"></path></svg>
+  <span>Account</span>
+ </a>
+
+</nav>
+
+<script>
+
+/*
+================================================
+SUPABASE
+================================================
+*/
+
+const SUPABASE_URL =
+"https://zsitqabyplglcppvuetj.supabase.co";
+
+const SUPABASE_KEY =
+"sb_publishable_NbGpP3kHSfLH9Yqjd_EgDw_mITmJJ_Z";
+
+const client =
+window.supabase.createClient(
+SUPABASE_URL,
+SUPABASE_KEY
+);
+
+
+/*
+================================================
+STATE
+================================================
+*/
+
+let currentUserId =
+null;
+
+let currentReferralCode =
+"";
+
+
+/*
+================================================
+SIDEBAR MENU
+================================================
+*/
+
+function toggleMenu(){
+
+const isOpen =
+!document.body.classList.contains("menu-open");
+
+if(isOpen){
+
+document.body.classList.add("menu-open");
+
+}else{
+
+closeMenu();
+
+}
+
+const toggle =
+document.getElementById("menuToggle");
+
+if(toggle){
+
+toggle.classList.toggle("open",isOpen);
+
+toggle.setAttribute(
+"aria-expanded",
+String(isOpen)
+);
+
+toggle.setAttribute(
+"aria-label",
+isOpen ? "Close Menu" : "Open Menu"
+);
+
+}
+
+}
+
+
+function closeMenu(){
+
+document.body.classList.remove(
+"menu-open"
+);
+
+const toggle =
+document.getElementById("menuToggle");
+
+if(toggle){
+
+toggle.classList.remove("open");
+
+toggle.setAttribute(
+"aria-expanded",
+"false"
+);
+
+toggle.setAttribute(
+"aria-label",
+"Open Menu"
+);
+
+}
+
+}
+
+
+document.addEventListener(
+"keydown",
+function(event){
+
+if(event.key === "Escape"){
+
+closeMenu();
+
+}
+
+}
+);
+
+
+document.querySelectorAll(
+".sidebar .menu-link[href]"
+).forEach(function(link){
+
+link.addEventListener(
+"click",
+closeMenu
+);
+
+});
+
+
+/*
+================================================
+LOGOUT
+================================================
+*/
+
+async function logoutUser(){
+
+closeMenu();
+
+const {
+error
+} =
+await client.auth.signOut();
+
+if(error){
+
+console.log(
+"Logout error:",
+error.message
+);
+
+showMessage(
+"Unable to logout. Please try again."
+);
+
+return;
+
+}
+
+window.location.href =
+"index.html";
+
+}
+
+
+/*
+================================================
+MESSAGE
+================================================
+*/
+
+function showMessage(text){
+
+const message =
+document.getElementById(
+"message"
+);
+
+message.textContent =
+text;
+
+message.style.display =
+"block";
+
+}
+
+
+function hideMessage(){
+
+const message =
+document.getElementById(
+"message"
+);
+
+message.textContent =
+"";
+
+message.style.display =
+"none";
+
+}
+
+
+/*
+================================================
+ESCAPE HTML
+================================================
+*/
+
+function escapeHtml(value){
+
+return String(value || "")
+.replace(/&/g,"&amp;")
+.replace(/</g,"&lt;")
+.replace(/>/g,"&gt;")
+.replace(/"/g,"&quot;")
+.replace(/'/g,"&#039;");
+
+}
+
+
+/*
+================================================
+REFERRAL CODE FROM URL
+================================================
+*/
+
+function getReferralCodeFromUrl(){
+
+const params =
+new URLSearchParams(
+window.location.search
+);
+
+const ref =
+params.get("ref");
+
+
+if(!ref){
+
+return null;
+
+}
+
+
+const code =
+ref
+.trim()
+.toUpperCase();
+
+
+if(!code){
+
+return null;
+
+}
+
+
+return code;
+
+}
+
+
+/*
+================================================
+SAVE REFERRAL CODE
+================================================
+*/
+
+function saveReferralCode(code){
+
+if(!code){
+
+return;
+
+}
+
+
+try{
+
+localStorage.setItem(
+"earninghub_referral_code",
+code
+);
+
+}catch(error){
+
+console.log(
+"Unable to save referral code."
+);
+
+}
+
+}
+
+
+/*
+================================================
+LOAD SAVED REFERRAL CODE
+================================================
+*/
+
+function loadSavedReferralCode(){
+
+try{
+
+return localStorage.getItem(
+"earninghub_referral_code"
+);
+
+}catch(error){
+
+return null;
+
+}
+
+}
+
+
+/*
+================================================
+CHECK LOGIN
+================================================
+
+If someone opens referral.html
+without being logged in:
+
+referral.html
+↓
+index.html?ref=CODE
+
+Then index.html handles login/signup.
+*/
+
+async function checkLogin(){
+
+const {
+data,
+error
+} =
+await client.auth.getSession();
+
+
+if(error){
+
+console.log(
+"Session error:",
+error.message
+);
+
+window.location.href =
+"index.html";
+
+return null;
+
+}
+
+
+if(!data.session){
+
+const code =
+getReferralCodeFromUrl() ||
+loadSavedReferralCode();
+
+
+if(code){
+
+saveReferralCode(code);
+
+window.location.href =
+"index.html?ref=" +
+encodeURIComponent(code);
+
+}else{
+
+window.location.href =
+"index.html";
+
+}
+
+return null;
+
+}
+
+
+return data.session.user;
+
+}
+
+
+/*
+================================================
+LOAD REFERRAL PROFILE
+================================================
+*/
+
+async function loadReferralProfile(){
+
+const user =
+await checkLogin();
+
+
+if(!user){
+
+return false;
+
+}
+
+
+currentUserId =
+user.id;
+
+
+/*
+Try existing profile.
+*/
+
+let {
+data,
+error
+} =
+await client
+.from("referral_profiles")
+.select(
+"user_id,referral_code,referred_by,created_at"
+)
+.eq(
+"user_id",
+currentUserId
+)
+.maybeSingle();
+
+
+if(error){
+
+console.log(
+"Referral profile error:",
+error.message
+);
+
+showMessage(
+"Unable to load referral profile."
+);
+
+return false;
+
+}
+
+
+/*
+Create profile if missing.
+*/
+
+if(!data){
+
+const {
+data:created,
+error:createError
+} =
+await client.rpc(
+"create_my_referral_profile"
+);
+
+
+if(createError){
+
+console.log(
+"Create referral profile error:",
+createError.message
+);
+
+showMessage(
+"Unable to create your referral code: " +
+createError.message
+);
+
+return false;
+
+}
+
+
+data =
+created;
+
+}
+
+
+if(!data){
+
+showMessage(
+"Unable to create your referral profile."
+);
+
+return false;
+
+}
+
+
+currentReferralCode =
+data.referral_code;
+
+
+/*
+Display own referral code.
+*/
+
+document.getElementById(
+"referralCode"
+).textContent =
+currentReferralCode;
+
+
+/*
+================================================
+CREATE REFERRAL LINK
+================================================
+
+IMPORTANT:
+
+The referral link must go to
+index.html.
+
+index.html receives ?ref=
+and opens the SIGN UP form.
+
+Flow:
+
+Referral Link
+↓
+index.html?ref=CODE
+↓
+Sign Up
+↓
+Account Created
+↓
+referral.html?ref=CODE
+↓
+Apply
+*/
+
+const referralUrl =
+window.location.origin +
+"/index.html?ref=" +
+encodeURIComponent(
+currentReferralCode
+);
+
+
+document.getElementById(
+"referralLink"
+).textContent =
+referralUrl;
+
+
+/*
+Load referral list.
+*/
+
+await loadReferrals();
+
+
+return true;
+
+}
+
+
+/*
+================================================
+LOAD REFERRALS
+================================================
+*/
+
+async function loadReferrals(){
+
+const {
+data,
+error
+} =
+await client
+.from("referrals")
+.select(
+"id,referred_user_id,referral_code,status,created_at,qualified_at,rewarded_at"
+)
+.eq(
+"referrer_id",
+currentUserId
+)
+.order(
+"created_at",
+{
+ascending:false
+}
+);
+
+
+if(error){
+
+console.log(
+"Referral list error:",
+error.message
+);
+
+return;
+
+}
+
+
+const list =
+document.getElementById(
+"referralList"
+);
+
+const empty =
+document.getElementById(
+"empty"
+);
+
+
+list.innerHTML =
+"";
+
+
+const referrals =
+data || [];
+
+
+/*
+Stats
+*/
+
+document.getElementById(
+"totalReferrals"
+).textContent =
+referrals.length;
+
+
+document.getElementById(
+"rewardedReferrals"
+).textContent =
+referrals.filter(
+function(item){
+
+return item.status === "rewarded";
+
+}
+).length;
+
+
+if(referrals.length === 0){
+
+empty.style.display =
+"block";
+
+return;
+
+}
+
+
+empty.style.display =
+"none";
+
+
+referrals.forEach(
+function(item){
+
+const div =
+document.createElement(
+"div"
+);
+
+div.className =
+"referral-item";
+
+
+const status =
+String(
+item.status || "pending"
+);
+
+
+const statusClass =
+status === "rewarded"
+?
+"rewarded"
+:
+status === "qualified"
+?
+"qualified"
+:
+"";
+
+
+const date =
+item.created_at
+?
+new Date(
+item.created_at
+).toLocaleDateString()
+:
+"";
+
+
+div.innerHTML = `
+
+<div class="referral-item-top">
+
+<div class="referral-user">
+Referral User
+</div>
+
+<div class="status ${statusClass}">
+${escapeHtml(status)}
+</div>
+
+</div>
+
+<small>
+Joined: ${escapeHtml(date)}
+</small>
+
+`;
+
+
+list.appendChild(div);
+
+});
+
+}
+
+
+/*
+================================================
+COPY REFERRAL LINK
+================================================
+*/
+
+async function copyReferralLink(){
+
+if(!currentReferralCode){
+
+return;
+
+}
+
+
+const referralUrl =
+window.location.origin +
+"/index.html?ref=" +
+encodeURIComponent(
+currentReferralCode
+);
+
+
+try{
+
+await navigator.clipboard.writeText(
+referralUrl
+);
+
+
+const button =
+document.getElementById(
+"copyButton"
+);
+
+
+button.textContent =
+"Copied ✓";
+
+
+setTimeout(
+function(){
+
+button.textContent =
+"Copy Referral Link";
+
+},
+1800
+);
+
+
+}catch(error){
+
+showMessage(
+"Unable to copy the referral link."
+);
+
+}
+
+}
+
+
+/*
+================================================
+APPLY REFERRAL
+================================================
+*/
+
+async function applyReferral(){
+
+hideMessage();
+
+
+const input =
+document.getElementById(
+"referralInput"
+);
+
+const button =
+document.getElementById(
+"applyButton"
+);
+
+
+const code =
+input.value
+.trim()
+.toUpperCase();
+
+
+if(!code){
+
+showMessage(
+"Please enter a referral code."
+);
+
+return;
+
+}
+
+
+/*
+Make sure user is logged in.
+*/
+
+const {
+data:sessionData,
+error:sessionError
+} =
+await client.auth.getSession();
+
+
+if(
+sessionError ||
+!sessionData.session
+){
+
+saveReferralCode(code);
+
+window.location.href =
+"index.html?ref=" +
+encodeURIComponent(code);
+
+return;
+
+}
+
+
+button.disabled =
+true;
+
+button.textContent =
+"Applying...";
+
+
+/*
+Apply through Supabase RPC.
+*/
+
+const {
+data,
+error
+} =
+await client.rpc(
+"apply_referral_code",
+{
+input_code:
+code
+}
+);
+
+
+if(error){
+
+showMessage(
+"Unable to apply referral code: " +
+error.message
+);
+
+button.disabled =
+false;
+
+button.textContent =
+"Apply";
+
+return;
+
+}
+
+
+if(!data){
+
+showMessage(
+"Unable to apply referral code."
+);
+
+button.disabled =
+false;
+
+button.textContent =
+"Apply";
+
+return;
+
+}
+
+
+if(data.success){
+
+showMessage(
+data.message ||
+"Referral code applied successfully."
+);
+
+
+/*
+Clear saved referral code
+ONLY after successful Apply.
+*/
+
+try{
+
+localStorage.removeItem(
+"earninghub_referral_code"
+);
+
+}catch(error){
+
+}
+
+
+input.value =
+"";
+
+
+}else{
+
+showMessage(
+data.message ||
+"Referral code could not be applied."
+);
+
+}
+
+
+button.disabled =
+false;
+
+button.textContent =
+"Apply";
+
+
+await loadReferrals();
+
+}
+
+
+/*
+================================================
+READ REFERRAL FROM URL
+================================================
+*/
+
+function checkReferralFromUrl(){
+
+const code =
+getReferralCodeFromUrl();
+
+
+if(!code){
+
+return;
+
+}
+
+
+/*
+Save it so it survives redirects.
+*/
+
+saveReferralCode(code);
+
+
+/*
+Auto-fill Apply input.
+*/
+
+const input =
+document.getElementById(
+"referralInput"
+);
+
+
+if(input){
+
+input.value =
+code;
+
+}
+
+}
+
+
+/*
+================================================
+START
+================================================
+*/
+
+async function start(){
+
+/*
+Read referral code first.
+*/
+
+checkReferralFromUrl();
+
+
+/*
+Then check login and load page.
+*/
+
+await loadReferralProfile();
+
+}
+
+
+/*
+START APP
+*/
+
+start();
+
+</script>
+
+</body>
+</html>
