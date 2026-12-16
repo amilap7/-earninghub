@@ -1,0 +1,741 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10090d">
+<title>Create Campaign - CASHORA</title>
+<meta name="description" content="Create and promote your campaign on CASHORA.">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif}
+:root{
+--bg:#10090d;--card:#1b1017;--card2:#25131c;
+--red:#ed244c;--red2:#a90f32;--text:#fff;
+--muted:#b7a6ae;--border:#40202e;--input:#160c12;
+}
+body{background:radial-gradient(ellipse at top,#35101f 0%,#10090d 55%);color:var(--text);min-height:100vh}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+.app{width:100%;max-width:520px;min-height:100vh;margin:auto;padding:18px 16px 110px}
+header{display:flex;align-items:center;justify-content:space-between;padding:7px 0 22px}
+.logo{font-size:25px;font-weight:900;letter-spacing:-1px}
+.logo span{color:var(--red)}
+.back{background:var(--card);color:white;border:1px solid var(--border);border-radius:11px;padding:10px 15px;font-weight:bold}
+.hero{background:linear-gradient(135deg,#381323,#1c1018);border:1px solid #63243b;border-radius:21px;padding:23px 19px;margin-bottom:22px}
+.badge{display:inline-block;background:#511329;color:#ff8ba4;border:1px solid #8b2949;border-radius:30px;padding:7px 11px;font-size:10px;font-weight:bold;margin-bottom:14px}
+.hero-icon{font-size:29px;margin-bottom:12px}
+h1{font-size:29px;line-height:1.2;margin-bottom:10px}
+.hero p{font-size:13px;color:#d6c0c9;line-height:1.7}
+.panel{background:rgba(27,16,23,.95);border:1px solid var(--border);border-radius:18px;padding:18px 15px;margin-bottom:19px}
+.section-title{font-size:17px;margin-bottom:7px}
+.section-subtitle{font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:17px}
+.platform-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:19px}
+.platform-card{position:relative;display:flex;align-items:center;gap:9px;min-height:70px;text-align:left;color:white;background:#160c12;border:1px solid var(--border);border-radius:13px;padding:10px}
+.platform-card.active{border-color:var(--red);background:#35101f}
+.platform-card .icon{width:34px;height:34px;display:grid;place-items:center;background:#2c1721;border-radius:10px;font-size:18px;flex-shrink:0}
+.platform-card .name{font-size:12px;font-weight:bold}
+.platform-card .desc{font-size:10px;color:var(--muted);margin-top:4px}
+.platform-card .check{display:none;position:absolute;right:7px;top:5px;color:#ff7894}
+.platform-card.active .check{display:block}
+.group{margin-bottom:17px}
+label{display:block;font-size:12px;font-weight:bold;margin-bottom:8px;color:#f4e9ed}
+.required{color:#ff718f}
+input,textarea,select{width:100%;padding:14px;color:white;background:var(--input);border:1px solid var(--border);border-radius:11px;outline:none;font-size:14px}
+input:focus,textarea:focus,select:focus{border-color:var(--red);box-shadow:0 0 0 3px #ed244c18}
+input::placeholder,textarea::placeholder{color:#806d76}
+select option{background:#1b1017;color:white}
+textarea{min-height:100px;resize:vertical;line-height:1.6}
+.help{font-size:11px;color:var(--muted);margin-top:7px;line-height:1.5}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.summary{background:linear-gradient(145deg,#351323,#1c1018);border:1px solid #63243b;border-radius:16px;padding:16px;margin:18px 0}
+.summary-title{font-size:14px;font-weight:bold;margin-bottom:15px}
+.summary-line{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:13px;font-size:12px;color:#d4c2ca}
+.summary-line strong{font-size:14px;white-space:nowrap}
+.gold{color:#ff718f}
+.summary-divider{border:0;border-top:1px solid var(--border);margin:13px 0}
+.note{padding:12px;border-radius:11px;background:#351323;border:1px solid #63243b;color:#e6cbd4;font-size:11px;line-height:1.7;margin-bottom:17px}
+.submit{width:100%;padding:16px;background:linear-gradient(135deg,#ff4169,#c80e3c);color:white;border:0;border-radius:12px;font-weight:900;font-size:14px;box-shadow:0 5px 20px #ed244c25}
+.submit:disabled{opacity:.55;cursor:not-allowed}
+.message{display:none;margin-top:14px;padding:13px;border-radius:11px;background:#32131f;border:1px solid #733047;color:#ffc1ce;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+.ad{margin-top:22px;background:#1b1017;border:1px dashed #542638;border-radius:14px;padding:15px 7px;text-align:center;overflow:hidden}
+.ad-label{color:#a9959e;font-size:10px;letter-spacing:1px;margin-bottom:12px}
+.ad-content{min-height:250px;display:flex;justify-content:center;align-items:center}
+.footer{text-align:center;color:#8e7b84;font-size:10px;margin-top:20px;line-height:1.7}
+.bottom-nav{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:520px;min-height:75px;display:flex;align-items:center;justify-content:space-around;background:#10090df7;border-top:1px solid #40202e;padding:7px 5px calc(7px + env(safe-area-inset-bottom));z-index:999;backdrop-filter:blur(15px)}
+.bottom-nav a{flex:1;min-width:0;min-height:55px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:#b7a6ae;text-decoration:none;font-size:10px;font-weight:600}
+.nav-icon{font-size:21px;line-height:1}
+.bottom-nav a.active{color:#ff5277}
+.bottom-nav .earn-link{margin-top:-21px}
+.earn-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(135deg,#ff4169,#c80e3c);color:white;border:4px solid #10090d;font-size:26px;font-weight:bold}
+
+.account-details{display:none;background:#160c12;border:1px solid #63243b;border-radius:14px;padding:15px;margin-bottom:18px}
+.account-details.visible{display:block}
+.account-heading{display:flex;align-items:center;gap:10px;margin-bottom:15px}
+.account-heading .account-icon{width:38px;height:38px;border-radius:11px;background:#351323;display:grid;place-items:center;font-size:21px}
+.account-heading strong{font-size:13px}
+.account-heading p{font-size:10px;color:var(--muted);margin-top:4px}
+.logo-preview-wrap{display:none;margin-top:10px;align-items:center;gap:12px;padding:10px;background:#25131c;border:1px solid var(--border);border-radius:11px}
+.logo-preview-wrap.visible{display:flex}
+.logo-preview{width:60px;height:60px;object-fit:cover;border-radius:50%;border:2px solid #ed244c}
+.logo-preview-label{font-size:11px;color:#d6c0c9}
+.upload-label{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px;background:#351323;border:1px dashed #ed244c;border-radius:11px;color:#ff9bb0;font-size:13px;font-weight:bold;cursor:pointer}
+.upload-label input{display:none}
+.upload-status{font-size:11px;color:#b7a6ae;margin-top:8px;line-height:1.5}
+.upload-status.success{color:#55e6a5}
+.upload-status.error{color:#ff8ba4}
+@media(max-width:360px){
+.app{padding:14px 12px 105px}
+h1{font-size:26px}
+.panel{padding:15px 11px}
+.platform-card{padding:9px 7px;gap:6px}
+.platform-card .icon{width:30px;height:30px;font-size:16px}
+.platform-card .name{font-size:11px}
+}
+</style>
+</head>
+
+<body>
+<main class="app">
+
+<header>
+<div class="logo">CASH<span>ORA</span></div>
+<button class="back" type="button" onclick="goBack()">← Back</button>
+</header>
+
+<section class="hero">
+<div class="badge">✦ CASHORA CAMPAIGN STUDIO</div>
+<div class="hero-icon">🚀</div>
+<h1>Create Your<br>Campaign</h1>
+<p>Promote your YouTube videos, Facebook pages and websites with CASHORA campaigns.</p>
+</section>
+
+<form id="campaignForm" novalidate>
+
+<section class="panel">
+<h2 class="section-title">01. Choose a platform</h2>
+<p class="section-subtitle">Where would you like to promote your content?</p>
+
+<div class="platform-grid" id="platformGrid">
+
+<button class="platform-card" type="button" data-platform="YouTube">
+<span class="icon">▶️</span>
+<span>
+<span class="name">YouTube</span>
+<span class="desc">Videos & channels</span>
+</span>
+<span class="check">✓</span>
+</button>
+
+<button class="platform-card" type="button" data-platform="Website">
+<span class="icon">🌐</span>
+<span>
+<span class="name">Website</span>
+<span class="desc">Visits & promotion</span>
+</span>
+<span class="check">✓</span>
+</button>
+
+<button class="platform-card" type="button" data-platform="Facebook">
+<span class="icon">📘</span>
+<span>
+<span class="name">Facebook</span>
+<span class="desc">Pages & content</span>
+</span>
+<span class="check">✓</span>
+</button>
+
+</div>
+
+<input type="hidden" id="platform">
+
+<!-- YouTube details -->
+<div class="account-details" id="youtubeDetails">
+<div class="account-heading">
+<div class="account-icon">▶️</div>
+<div>
+<strong>YouTube Channel Details</strong>
+<p>Add your channel information (optional).</p>
+</div>
+</div>
+
+<div class="group">
+<label for="youtubeChannelName">YouTube Channel Name</label>
+<input id="youtubeChannelName" type="text" maxlength="100" placeholder="Example: My YouTube Channel">
+</div>
+
+<div class="group">
+<label for="youtubeHandle">YouTube Handle Name</label>
+<input id="youtubeHandle" type="text" maxlength="100" placeholder="Example: @mychannel">
+<p class="help">Enter your YouTube channel handle.</p>
+</div>
+
+<div class="group">
+<label>YouTube Channel Logo</label>
+<label class="upload-label" for="youtubeLogo">
+📷 Choose Logo from Gallery
+<input id="youtubeLogo" type="file" accept="image/png,image/jpeg,image/webp">
+</label>
+<p class="help">Select a PNG, JPG or WEBP image. Maximum size 2 MB.</p>
+<div class="logo-preview-wrap" id="youtubePreviewWrap">
+<img class="logo-preview" id="youtubePreview" alt="YouTube channel logo preview">
+<span class="logo-preview-label">YouTube logo preview</span>
+</div>
+<div class="upload-status" id="youtubeUploadStatus"></div>
+</div>
+</div>
+
+<!-- Facebook details -->
+<div class="account-details" id="facebookDetails">
+<div class="account-heading">
+<div class="account-icon">📘</div>
+<div>
+<strong>Facebook Page Details</strong>
+<p>Add your Facebook page information (optional).</p>
+</div>
+</div>
+
+<div class="group">
+<label for="facebookPageName">Facebook Page Name</label>
+<input id="facebookPageName" type="text" maxlength="100" placeholder="Example: My Business Page">
+</div>
+
+<div class="group">
+<label for="facebookUsername">Facebook Username / Handle</label>
+<input id="facebookUsername" type="text" maxlength="100" placeholder="Example: @mypage">
+<p class="help">Enter your Facebook page username or handle.</p>
+</div>
+
+<div class="group">
+<label>Facebook Page Logo</label>
+<label class="upload-label" for="facebookLogo">
+📷 Choose Logo from Gallery
+<input id="facebookLogo" type="file" accept="image/png,image/jpeg,image/webp">
+</label>
+<p class="help">Select a PNG, JPG or WEBP image. Maximum size 2 MB.</p>
+<div class="logo-preview-wrap" id="facebookPreviewWrap">
+<img class="logo-preview" id="facebookPreview" alt="Facebook page logo preview">
+<span class="logo-preview-label">Facebook logo preview</span>
+</div>
+<div class="upload-status" id="facebookUploadStatus"></div>
+</div>
+</div>
+
+<div class="group">
+<label for="taskType">Campaign task type <span class="required">*</span></label>
+<select id="taskType" required disabled>
+<option value="">Choose a platform first</option>
+</select>
+<p class="help" id="taskHelp">Select a platform above to see available campaign types.</p>
+</div>
+
+<hr style="border:0;border-top:1px solid #40202e;margin:20px 0">
+
+<h2 class="section-title">Campaign Information</h2>
+<p class="section-subtitle">Give your campaign a clear title and instructions.</p>
+
+<div class="group">
+<label for="title">Campaign title <span class="required">*</span></label>
+<input id="title" type="text" placeholder="Example: Subscribe to my YouTube channel" required maxlength="100">
+</div>
+
+<div class="group">
+<label for="description">Description & instructions <span class="required">*</span></label>
+<textarea id="description" placeholder="Explain what participants should do..." required maxlength="500"></textarea>
+<p class="help">Maximum 500 characters. Give clear and honest instructions.</p>
+</div>
+
+<div class="group">
+<label for="targetUrl">Target URL <span class="required">*</span></label>
+<input id="targetUrl" type="url" placeholder="https://..." required>
+<p class="help">Enter the public URL of your content or website.</p>
+</div>
+</section>
+
+<section class="panel">
+<h2 class="section-title">02. Budget & rewards</h2>
+<p class="section-subtitle">Minimum campaign budget is $10.00. You can choose a higher amount.</p>
+
+<div class="row">
+<div class="group">
+<label for="reward">Reward per completion</label>
+<input id="reward" type="text" value="$0.10" readonly>
+<p class="help">Fixed reward</p>
+</div>
+
+<div class="group">
+<label for="budget">Total budget ($) <span class="required">*</span></label>
+<input id="budget" type="number" min="10" step="0.01" value="10.00" inputmode="decimal" required>
+<p class="help">Minimum $10.00</p>
+</div>
+</div>
+
+<div class="summary">
+<div class="summary-title">💰 Campaign budget summary</div>
+<div class="summary-line">
+<span>Total campaign budget</span>
+<strong id="totalBudget">$10.00</strong>
+</div>
+<div class="summary-line">
+<span>Participant reward pool (70%)</span>
+<strong class="gold" id="rewardPool">$7.00</strong>
+</div>
+<div class="summary-line">
+<span>CASHORA platform revenue (30%)</span>
+<strong id="platformFee">$3.00</strong>
+</div>
+<hr class="summary-divider">
+<div class="summary-line">
+<span>Estimated $0.10 rewards</span>
+<strong class="gold" id="completionCount">70</strong>
+</div>
+</div>
+
+<div class="note">
+<strong>ⓘ Please note:</strong>
+70% of your budget is allocated to participant rewards and 30% to CASHORA platform revenue. Task capacity is calculated from the reward pool. Campaigns remain pending until payment is reviewed and approved by the admin.
+</div>
+
+<button class="submit" id="publishBtn" type="submit">Continue to Payment →</button>
+<div id="message" class="message" role="status" aria-live="polite"></div>
+</section>
+</form>
+
+<div class="ad">
+<div class="ad-label">ADVERTISEMENT</div>
+<div class="ad-content">
+<script>
+var atOptions={
+'key':'2d1ea72a15ba0757204523b601e58d7c',
+'format':'iframe',
+'height':250,
+'width':300,
+'params':{}
+};
+</script>
+<script src="https://www.highrevenueformat.com/2d1ea72a15ba0757204523b601e58d7c/invoke.js"></script>
+</div>
+</div>
+
+<div class="footer">
+CASHORA Campaign Studio<br>
+Create campaigns responsibly and follow each platform's rules.
+</div>
+</main>
+
+<nav class="bottom-nav" aria-label="Main navigation">
+<a href="dashboard.html">
+<span class="nav-icon">⌂</span><span>Home</span>
+</a>
+<a href="campaigns.html" class="active" aria-current="page">
+<span class="nav-icon">📢</span><span>Campaigns</span>
+</a>
+<a href="earn.html" class="earn-link">
+<span class="earn-icon">+</span><span>Earn</span>
+</a>
+<a href="wallet.html">
+<span class="nav-icon">💰</span><span>Wallet</span>
+</a>
+<a href="account.html">
+<span class="nav-icon">👤</span><span>Account</span>
+</a>
+</nav>
+
+<script>
+"use strict";
+
+const SUPABASE_URL="https://zsitqabyplglcppvuetj.supabase.co";
+const SUPABASE_KEY="sb_publishable_NbGpP3kHSfLH9Yqjd_EgDw_mITmJJ_Z";
+const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+const MIN_BUDGET=10;
+const TASK_REWARD=0.10;
+const LOGO_BUCKET="campaign-logos";
+const MAX_LOGO_SIZE=2*1024*1024;
+
+const taskOptions={
+YouTube:[
+{value:"youtube_subscribe",label:"YouTube Subscribe"},
+{value:"video_watch",label:"YouTube Video Views"},
+{value:"content_discovery",label:"Discover YouTube Content"},
+{value:"feedback",label:"Video Feedback"}
+],
+Website:[
+{value:"website_visit",label:"Website Visit"},
+{value:"content_discovery",label:"Website Discovery"},
+{value:"feedback",label:"Website Feedback"},
+{value:"survey",label:"Website Survey"}
+],
+Facebook:[
+{value:"facebook_follow",label:"Facebook Page Follow"},
+{value:"content_discovery",label:"Discover Facebook Content"},
+{value:"feedback",label:"Facebook Content Feedback"}
+]
+};
+
+const platformInput=document.getElementById("platform");
+const taskTypeSelect=document.getElementById("taskType");
+const budgetInput=document.getElementById("budget");
+const messageBox=document.getElementById("message");
+const publishButton=document.getElementById("publishBtn");
+
+let selectedYouTubeLogo=null;
+let selectedFacebookLogo=null;
+let youtubeLogoPreviewUrl=null;
+let facebookLogoPreviewUrl=null;
+
+function showMessage(text){
+messageBox.textContent=text;
+messageBox.style.display="block";
+}
+
+function hideMessage(){
+messageBox.textContent="";
+messageBox.style.display="none";
+}
+
+function goBack(){
+window.location.href="dashboard.html";
+}
+
+/* Show correct platform account details */
+function updatePlatformDetails(platform){
+document.getElementById("youtubeDetails").classList.toggle("visible",platform==="YouTube");
+document.getElementById("facebookDetails").classList.toggle("visible",platform==="Facebook");
+}
+
+/* Platform selection */
+document.querySelectorAll(".platform-card").forEach(card=>{
+card.addEventListener("click",()=>{
+const selectedPlatform=card.dataset.platform;
+platformInput.value=selectedPlatform;
+
+document.querySelectorAll(".platform-card").forEach(item=>{
+item.classList.toggle("active",item===card);
+});
+
+updatePlatformDetails(selectedPlatform);
+
+taskTypeSelect.innerHTML="";
+const placeholder=document.createElement("option");
+placeholder.value="";
+placeholder.textContent="Select campaign task";
+taskTypeSelect.appendChild(placeholder);
+
+taskOptions[selectedPlatform].forEach(task=>{
+const option=document.createElement("option");
+option.value=task.value;
+option.textContent=task.label;
+taskTypeSelect.appendChild(option);
+});
+
+taskTypeSelect.disabled=false;
+document.getElementById("taskHelp").textContent="Choose the action participants should complete.";
+hideMessage();
+});
+});
+
+/* Logo file validation and preview */
+function setupLogoUpload(inputId,imageId,wrapId,statusId,platform){
+const input=document.getElementById(inputId);
+const image=document.getElementById(imageId);
+const wrap=document.getElementById(wrapId);
+const status=document.getElementById(statusId);
+
+input.addEventListener("change",()=>{
+const file=input.files&&input.files[0];
+
+status.textContent="";
+status.className="upload-status";
+
+if(!file){
+wrap.classList.remove("visible");
+image.removeAttribute("src");
+if(platform==="YouTube")selectedYouTubeLogo=null;
+else selectedFacebookLogo=null;
+return;
+}
+
+const allowedTypes=["image/jpeg","image/png","image/webp"];
+
+if(!allowedTypes.includes(file.type)){
+input.value="";
+status.textContent="Please choose a PNG, JPG or WEBP image.";
+status.classList.add("error");
+wrap.classList.remove("visible");
+return;
+}
+
+if(file.size>MAX_LOGO_SIZE){
+input.value="";
+status.textContent="Image must be smaller than 2 MB.";
+status.classList.add("error");
+wrap.classList.remove("visible");
+return;
+}
+
+if(platform==="YouTube"){
+selectedYouTubeLogo=file;
+}else{
+selectedFacebookLogo=file;
+}
+
+const previewUrl=URL.createObjectURL(file);
+
+if(platform==="YouTube"){
+if(youtubeLogoPreviewUrl)URL.revokeObjectURL(youtubeLogoPreviewUrl);
+youtubeLogoPreviewUrl=previewUrl;
+}else{
+if(facebookLogoPreviewUrl)URL.revokeObjectURL(facebookLogoPreviewUrl);
+facebookLogoPreviewUrl=previewUrl;
+}
+
+image.src=previewUrl;
+wrap.classList.add("visible");
+status.textContent="Image selected. It will upload when you create the campaign.";
+status.classList.add("success");
+});
+}
+
+setupLogoUpload(
+"youtubeLogo",
+"youtubePreview",
+"youtubePreviewWrap",
+"youtubeUploadStatus",
+"YouTube"
+);
+
+setupLogoUpload(
+"facebookLogo",
+"facebookPreview",
+"facebookPreviewWrap",
+"facebookUploadStatus",
+"Facebook"
+);
+
+/* Budget calculation */
+function getBudgetBreakdown(rawBudget){
+const cents=Math.round(rawBudget*100);
+const rewardPoolCents=Math.round(cents*0.70);
+const platformFeeCents=cents-rewardPoolCents;
+const capacity=Math.floor(rewardPoolCents/10);
+
+return{
+budget:cents/100,
+taskBudget:rewardPoolCents/100,
+platformRevenue:platformFeeCents/100,
+capacity:capacity
+};
+}
+
+function updateCampaignCalculation(){
+const raw=Number(budgetInput.value);
+const valid=Number.isFinite(raw)&&raw>=MIN_BUDGET;
+const values=getBudgetBreakdown(valid?raw:MIN_BUDGET);
+
+document.getElementById("totalBudget").textContent="$"+values.budget.toFixed(2);
+document.getElementById("rewardPool").textContent="$"+values.taskBudget.toFixed(2);
+document.getElementById("platformFee").textContent="$"+values.platformRevenue.toFixed(2);
+document.getElementById("completionCount").textContent=values.capacity.toLocaleString();
+}
+
+budgetInput.addEventListener("input",updateCampaignCalculation);
+updateCampaignCalculation();
+
+async function getCurrentUser(){
+const{data,error}=await supabaseClient.auth.getUser();
+if(error)throw error;
+return data.user||null;
+}
+
+/* Upload logo to Supabase Storage */
+async function uploadCampaignLogo(file,userId,platform){
+if(!file)return null;
+
+const extension=file.type==="image/png"?"png":
+file.type==="image/webp"?"webp":"jpg";
+
+const fileName=userId+"/"+platform.toLowerCase()+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,9)+"."+extension;
+
+const{data,error}=await supabaseClient.storage
+.from(LOGO_BUCKET)
+.upload(fileName,file,{
+cacheControl:"3600",
+upsert:false,
+contentType:file.type
+});
+
+if(error)throw new Error("Logo upload failed: "+error.message);
+
+const{data:publicData}=supabaseClient.storage
+.from(LOGO_BUCKET)
+.getPublicUrl(data.path);
+
+if(!publicData||!publicData.publicUrl){
+throw new Error("Could not get the uploaded logo URL.");
+}
+
+return publicData.publicUrl;
+}
+
+/* Create campaign */
+document.getElementById("campaignForm").addEventListener("submit",async function(event){
+event.preventDefault();
+hideMessage();
+
+if(!this.reportValidity())return;
+
+publishButton.disabled=true;
+publishButton.textContent="Creating campaign...";
+
+try{
+const user=await getCurrentUser();
+
+if(!user){
+showMessage("Please log in again to create a campaign.");
+return;
+}
+
+const title=document.getElementById("title").value.trim();
+const description=document.getElementById("description").value.trim();
+const platform=platformInput.value;
+const taskType=taskTypeSelect.value;
+const targetUrl=document.getElementById("targetUrl").value.trim();
+const rawBudget=Number(budgetInput.value);
+
+if(!taskOptions[platform]){
+showMessage("Please select a campaign platform.");
+return;
+}
+
+if(!taskOptions[platform].some(task=>task.value===taskType)){
+showMessage("Please select a valid campaign task type.");
+return;
+}
+
+if(!Number.isFinite(rawBudget)||rawBudget<MIN_BUDGET){
+showMessage("Minimum campaign budget is $10.00.");
+return;
+}
+
+if(!/^https?:\/\/\S+$/i.test(targetUrl)){
+showMessage("Please enter a valid URL starting with https:// or http://.");
+return;
+}
+
+const url=new URL(targetUrl);
+if(!["http:","https:"].includes(url.protocol)){
+showMessage("Please enter a valid public URL.");
+return;
+}
+
+/* YouTube details */
+let youtubeChannelName=null;
+let youtubeHandle=null;
+let youtubeChannelLogoUrl=null;
+
+/* Facebook details */
+let facebookPageName=null;
+let facebookUsername=null;
+let facebookPageLogoUrl=null;
+
+if(platform==="YouTube"){
+youtubeChannelName=document.getElementById("youtubeChannelName").value.trim()||null;
+youtubeHandle=document.getElementById("youtubeHandle").value.trim()||null;
+}
+
+if(platform==="Facebook"){
+facebookPageName=document.getElementById("facebookPageName").value.trim()||null;
+facebookUsername=document.getElementById("facebookUsername").value.trim()||null;
+}
+
+const{data:profile,error:profileError}=await supabaseClient
+.from("profiles")
+.select("id")
+.eq("id",user.id)
+.maybeSingle();
+
+if(profileError)throw profileError;
+
+if(!profile){
+showMessage("Your profile is missing. Please log out and log in again.");
+return;
+}
+
+const breakdown=getBudgetBreakdown(rawBudget);
+
+/* Upload selected logo before saving campaign */
+if(platform==="YouTube"&&selectedYouTubeLogo){
+youtubeChannelLogoUrl=await uploadCampaignLogo(
+selectedYouTubeLogo,
+user.id,
+"YouTube"
+);
+}
+
+if(platform==="Facebook"&&selectedFacebookLogo){
+facebookPageLogoUrl=await uploadCampaignLogo(
+selectedFacebookLogo,
+user.id,
+"Facebook"
+);
+}
+
+publishButton.textContent="Saving campaign...";
+
+const campaignData={
+creator_id:user.id,
+title:title,
+description:description,
+platform:platform,
+task_type:taskType,
+target_url:url.href,
+reward:TASK_REWARD,
+budget:breakdown.budget,
+total_payment:breakdown.budget,
+task_budget:breakdown.taskBudget,
+platform_revenue:breakdown.platformRevenue,
+task_reward:TASK_REWARD,
+task_capacity:breakdown.capacity,
+completed_tasks:0,
+status:"pending_payment",
+
+/* YouTube account information */
+youtube_channel_name:youtubeChannelName,
+youtube_handle:youtubeHandle,
+youtube_channel_logo_url:youtubeChannelLogoUrl,
+
+/* Facebook account information */
+facebook_page_name:facebookPageName,
+facebook_username:facebookUsername,
+facebook_page_logo_url:facebookPageLogoUrl
+};
+
+const{data:campaign,error:campaignError}=await supabaseClient
+.from("campaigns")
+.insert(campaignData)
+.select("id")
+.single();
+
+if(campaignError)throw campaignError;
+
+sessionStorage.setItem("cashora_campaign_id",campaign.id);
+
+const paymentUrl=new URL("/campaign-payment.html",window.location.origin);
+paymentUrl.searchParams.set("id",campaign.id);
+window.location.assign(paymentUrl.href);
+
+}catch(error){
+console.error("CASHORA campaign creation error:",error);
+showMessage(error.message||"Unable to create campaign. Please try again.");
+}finally{
+publishButton.disabled=false;
+publishButton.textContent="Continue to Payment →";
+}
+});
+</script>
+
+</body>
+</html>
