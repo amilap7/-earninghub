@@ -1,0 +1,524 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CASHORA - Complete Task</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --bg:#101418;
+  --card:#1b2229;
+  --border:#303a44;
+  --text:#f5f7fa;
+  --muted:#aab4bf;
+  --red:#ff4545;
+  --gold:#ffc83d;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:Arial,sans-serif;padding:18px;
+}
+.container{max-width:650px;margin:auto}
+header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:22px;
+}
+.logo{font-size:25px;font-weight:900;color:white}
+.logo span{color:var(--red)}
+.back{
+  color:white;text-decoration:none;background:#29323b;
+  padding:10px 14px;border-radius:10px;font-size:14px;
+}
+.card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:17px;padding:19px;margin-bottom:16px;
+}
+.rewards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.reward{
+  background:#252e37;border-radius:13px;padding:17px;
+  text-align:center;
+}
+.reward strong{display:block;font-size:27px;color:var(--gold);margin-top:7px}
+.reward small{color:var(--muted)}
+.task-heading{display:flex;gap:14px;align-items:center}
+.task-logo{
+  width:66px;height:66px;object-fit:contain;
+  background:#fff;border-radius:13px;padding:5px;flex-shrink:0;
+}
+.task-name{font-size:20px;font-weight:800;margin:0 0 6px}
+.muted{color:var(--muted);font-size:14px;line-height:1.6}
+h3{font-size:16px;margin:0 0 12px}
+.instructions{
+  white-space:pre-wrap;line-height:1.7;color:#e0e5eb;
+  font-size:14px;
+}
+input[type=file]{
+  width:100%;padding:13px;background:#111820;
+  color:white;border:1px dashed #586574;border-radius:10px;
+}
+.preview{
+  width:100%;max-height:300px;object-fit:contain;
+  display:none;margin-top:12px;border-radius:12px;
+  background:#111820;
+}
+button{
+  width:100%;border:0;border-radius:11px;padding:15px;
+  font-size:16px;font-weight:800;cursor:pointer;
+}
+.submit{background:var(--red);color:white;margin-top:15px}
+.submit:disabled{opacity:.5;cursor:not-allowed}
+.notice{
+  padding:13px;border-radius:10px;background:#252e37;
+  color:var(--muted);font-size:14px;line-height:1.6;
+}
+.status{font-size:14px;margin-top:12px;line-height:1.6}
+.hidden{display:none!important}
+.countdown{
+  font-size:34px;font-weight:900;text-align:center;
+  color:var(--gold);margin:18px 0;
+}
+.task-link{color:var(--gold);word-break:break-all}
+.error{color:#ff7777}
+.success{color:#55dc91}
+.empty{text-align:center;padding:30px 12px}
+</style>
+</head>
+
+<body>
+<div class="container">
+<header>
+  <div class="logo">CASH<span>ORA</span></div>
+  <a class="back" href="dashboard.html">← Dashboard</a>
+</header>
+
+<div class="card rewards">
+  <div class="reward">
+    <small>Task Token</small>
+    <strong>10</strong>
+  </div>
+  <div class="reward">
+    <small>Task XP</small>
+    <strong>10</strong>
+  </div>
+</div>
+
+<div id="loading" class="card notice">Loading tasks...</div>
+
+<div id="loginBox" class="card hidden">
+  <h3>Login Required</h3>
+  <p class="muted">Please login to complete tasks.</p>
+  <a class="task-link" href="index.html">Go to Login</a>
+</div>
+
+<div id="cooldownBox" class="card hidden">
+  <h3>Next Task Available In</h3>
+  <div class="countdown" id="countdown">10:00</div>
+  <p class="muted" style="text-align:center">
+    Please wait until the countdown finishes.
+  </p>
+</div>
+
+<div id="taskArea" class="hidden">
+  <div class="card">
+    <div class="task-heading">
+      <img id="taskLogo" class="task-logo" alt="Task logo">
+      <div>
+        <div class="task-name" id="taskTitle">Task name</div>
+        <div class="muted" id="taskPlatform"></div>
+      </div>
+    </div>
+
+    <p class="muted" id="taskDescription"></p>
+
+    <p class="muted">
+      Target:
+      <a id="targetLink" class="task-link" href="#" target="_blank" rel="noopener">
+        Open task link
+      </a>
+    </p>
+  </div>
+
+  <div class="card">
+    <h3>Required Steps</h3>
+    <div class="instructions" id="taskInstructions"></div>
+  </div>
+
+  <div class="card">
+    <h3>Upload Screenshot Proof</h3>
+    <p class="muted">Upload a clear screenshot showing that you completed the task. JPG, PNG or WEBP. Maximum 2 MB.</p>
+
+    <input id="screenshot" type="file" accept="image/png,image/jpeg,image/webp">
+    <img id="preview" class="preview" alt="Screenshot preview">
+
+    <button id="submitBtn" class="submit" type="button">
+      Submit Task
+    </button>
+    <div id="message" class="status"></div>
+  </div>
+</div>
+
+<div id="emptyBox" class="card empty hidden">
+  <h3>No Tasks Available</h3>
+  <p class="muted">There are no available tasks right now. Please check again later.</p>
+</div>
+
+</div>
+
+<script>
+const SUPABASE_URL = "https://zsitqabyplglcppvuetj.supabase.co";
+const SUPABASE_KEY = "sb_publishable_NbGpP3kHSfLH9Yqjd_EgDw_mITmJJ_Z";
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const $ = id => document.getElementById(id);
+
+let currentUser = null;
+let currentTask = null;
+let screenshotData = "";
+let countdownTimer = null;
+
+function show(id) {
+  $(id).classList.remove("hidden");
+}
+function hide(id) {
+  $(id).classList.add("hidden");
+}
+function message(text, type = "") {
+  $("message").textContent = text;
+  $("message").className = "status " + type;
+}
+
+function getLogo(campaign) {
+  return campaign.youtube_channel_logo_url ||
+         campaign.facebook_page_logo_url ||
+         "";
+}
+
+function getCampaignName(campaign) {
+  return campaign.youtube_channel_name ||
+         campaign.facebook_page_name ||
+         campaign.title ||
+         "CASHORA Task";
+}
+
+function getPlatform(campaign) {
+  return campaign.platform || campaign.task_type || "Social Media Task";
+}
+
+function startCountdown(seconds = 600) {
+  clearInterval(countdownTimer);
+
+  hide("loading");
+  hide("taskArea");
+  hide("emptyBox");
+  hide("loginBox");
+  show("cooldownBox");
+
+  let remaining = Math.max(0, Number(seconds) || 600);
+
+  function update() {
+    const minutes = Math.floor(remaining / 60);
+    const secs = remaining % 60;
+
+    $("countdown").textContent =
+      String(minutes).padStart(2, "0") + ":" +
+      String(secs).padStart(2, "0");
+
+    if (remaining <= 0) {
+      clearInterval(countdownTimer);
+      hide("cooldownBox");
+      loadTask();
+      return;
+    }
+    remaining--;
+  }
+
+  update();
+  countdownTimer = setInterval(update, 1000);
+}
+
+function readCooldownResult(data) {
+  if (!data) return 0;
+
+  if (Array.isArray(data)) {
+    data = data[0] || {};
+  }
+
+  if (typeof data === "number") return data;
+
+  if (typeof data === "string") {
+    try {
+      data = JSON.parse(data);
+    } catch {
+      return 0;
+    }
+  }
+
+  if (data.remaining_seconds != null)
+    return Number(data.remaining_seconds);
+
+  if (data.seconds_remaining != null)
+    return Number(data.seconds_remaining);
+
+  if (data.remaining != null)
+    return Number(data.remaining);
+
+  if (data.cooldown_seconds != null)
+    return Number(data.cooldown_seconds);
+
+  if (data.available === false)
+    return 600;
+
+  return 0;
+}
+
+async function checkServerCooldown() {
+  const { data, error } = await db.rpc("get_task_cooldown");
+
+  if (error) {
+    console.warn("Cooldown check:", error.message);
+    return 0;
+  }
+
+  return readCooldownResult(data);
+}
+
+async function loadTask() {
+  hide("taskArea");
+  hide("emptyBox");
+  hide("cooldownBox");
+  show("loading");
+  $("loading").textContent = "Loading tasks...";
+
+  const { data: tasks, error: taskError } = await db
+    .from("tasks")
+    .select("*")
+    .eq("status", "active")
+    .order("created_at", { ascending: true });
+
+  if (taskError) {
+    $("loading").textContent = "Could not load tasks: " + taskError.message;
+    return;
+  }
+
+  if (!tasks || tasks.length === 0) {
+    hide("loading");
+    show("emptyBox");
+    return;
+  }
+
+  const { data: campaigns, error: campaignError } = await db
+    .from("campaigns")
+    .select("*")
+    .eq("status", "active");
+
+  if (campaignError) {
+    $("loading").textContent = "Could not load campaigns: " + campaignError.message;
+    return;
+  }
+
+  const campaignMap = new Map(
+    (campaigns || []).map(c => [c.id, c])
+  );
+
+  const { data: submissions, error: submissionError } = await db
+    .from("task_submissions")
+    .select("task_id,status")
+    .eq("worker_id", currentUser.id);
+
+  if (submissionError) {
+    $("loading").textContent = "Could not load your submissions: " + submissionError.message;
+    return;
+  }
+
+  const submittedIds = new Set(
+    (submissions || []).map(s => s.task_id)
+  );
+
+  const available = tasks.filter(task => {
+    const campaign = campaignMap.get(task.campaign_id);
+    const notSubmitted = !submittedIds.has(task.id);
+    const capacityAvailable =
+      task.max_completions == null ||
+      Number(task.completed_count || 0) < Number(task.max_completions);
+
+    return campaign && notSubmitted && capacityAvailable;
+  });
+
+  hide("loading");
+
+  if (!available.length) {
+    show("emptyBox");
+    return;
+  }
+
+  currentTask = available[0];
+  const campaign = campaignMap.get(currentTask.campaign_id);
+
+  renderTask(currentTask, campaign);
+}
+
+function renderTask(task, campaign) {
+  $("taskTitle").textContent =
+    task.title || getCampaignName(campaign);
+
+  $("taskPlatform").textContent = getPlatform(campaign);
+
+  $("taskDescription").textContent =
+    campaign.description || "";
+
+  $("taskInstructions").textContent =
+    task.instructions || campaign.description || "Follow the task requirements and upload a screenshot.";
+
+  const logo = getLogo(campaign);
+
+  if (logo) {
+    $("taskLogo").src = logo;
+    $("taskLogo").style.visibility = "visible";
+  } else {
+    $("taskLogo").removeAttribute("src");
+    $("taskLogo").style.visibility = "hidden";
+  }
+
+  const target = campaign.target_url || "";
+  $("targetLink").href = target || "#";
+  $("targetLink").textContent = target || "No link provided";
+
+  $("screenshot").value = "";
+  $("preview").style.display = "none";
+  screenshotData = "";
+
+  show("taskArea");
+}
+
+$("screenshot").addEventListener("change", function(event) {
+  const file = event.target.files[0];
+
+  screenshotData = "";
+  $("preview").style.display = "none";
+
+  if (!file) return;
+
+  const allowed = ["image/png", "image/jpeg", "image/webp"];
+
+  if (!allowed.includes(file.type)) {
+    message("Please select a PNG, JPG or WEBP image.", "error");
+    event.target.value = "";
+    return;
+  }
+
+  if (file.size > 2 * 1024 * 1024) {
+    message("Screenshot must be smaller than 2 MB.", "error");
+    event.target.value = "";
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = function() {
+    screenshotData = reader.result;
+    $("preview").src = screenshotData;
+    $("preview").style.display = "block";
+    message("Screenshot ready to submit.", "success");
+  };
+
+  reader.onerror = function() {
+    message("Could not read the screenshot.", "error");
+  };
+
+  reader.readAsDataURL(file);
+});
+
+$("submitBtn").addEventListener("click", async function() {
+  if (!currentTask) {
+    message("No task selected.", "error");
+    return;
+  }
+
+  if (!screenshotData) {
+    message("Please upload your screenshot first.", "error");
+    return;
+  }
+
+  const btn = $("submitBtn");
+  btn.disabled = true;
+  btn.textContent = "Submitting...";
+  message("Submitting your proof...");
+
+  try {
+    const { data, error } = await db.rpc(
+      "complete_task_automatically",
+      {
+        p_task_id: currentTask.id,
+        p_proof: screenshotData
+      }
+    );
+
+    if (error) throw error;
+
+    let result = data;
+
+    if (typeof result === "string") {
+      try { result = JSON.parse(result); }
+      catch { result = { message: result }; }
+    }
+
+    if (Array.isArray(result)) result = result[0] || {};
+
+    if (result && result.success === false) {
+      throw new Error(result.message || result.error || "Task submission failed.");
+    }
+
+    if (result && result.error) {
+      throw new Error(result.error);
+    }
+
+    message("Task submitted successfully!", "success");
+
+    // Start the requested 10-minute wait after successful submission.
+    startCountdown(600);
+
+  } catch (err) {
+    console.error(err);
+    message(err.message || "Something went wrong while submitting.", "error");
+    btn.disabled = false;
+    btn.textContent = "Submit Task";
+  }
+});
+
+async function init() {
+  const { data, error } = await db.auth.getSession();
+
+  if (error || !data.session) {
+    hide("loading");
+    show("loginBox");
+    return;
+  }
+
+  currentUser = data.session.user;
+
+  const remaining = await checkServerCooldown();
+
+  if (remaining > 0) {
+    startCountdown(remaining);
+    return;
+  }
+
+  await loadTask();
+}
+
+db.auth.onAuthStateChange((event, session) => {
+  if (event === "SIGNED_OUT") {
+    currentUser = null;
+    hide("taskArea");
+    show("loginBox");
+  }
+});
+
+init();
+</script>
+</body>
+</html>
