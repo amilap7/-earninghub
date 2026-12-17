@@ -1,0 +1,795 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>CASHORA - Daily Coupon</title>
+<meta name="description" content="Join CASHORA Telegram and claim your daily coupon reward.">
+<meta name="theme-color" content="#080506">
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif}
+
+:root{
+ --bg:#080506;
+ --panel:#14090b;
+ --panel2:#1d0c0f;
+ --red:#ed1c24;
+ --red2:#ff454d;
+ --redTint:rgba(237,28,36,.13);
+ --text:#fff;
+ --muted:#b8a7a9;
+ --border:rgba(255,55,65,.2);
+ --green:#38d996;
+}
+
+body{
+ background:
+ radial-gradient(circle at 15% 0%,rgba(237,28,36,.12),transparent 35%),
+ radial-gradient(circle at 90% 35%,rgba(237,28,36,.07),transparent 30%),
+ var(--bg);
+ color:var(--text);
+ min-height:100vh;
+ padding-bottom:90px;
+}
+
+a{color:inherit;text-decoration:none}
+button{font-family:inherit}
+
+.topbar{
+ height:96px;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ padding:0 22px;
+ background:rgba(8,4,5,.96);
+ backdrop-filter:blur(14px);
+ border-bottom:1px solid var(--border);
+ position:sticky;
+ top:0;
+ z-index:1000;
+}
+
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand img{width:76px;height:76px;object-fit:contain}
+.brand-name{font-size:25px;font-weight:900;letter-spacing:.5px;white-space:nowrap}
+.brand-name span{color:var(--red2)}
+
+.header-actions{display:flex;align-items:center;gap:12px}
+
+.notification{
+ width:44px;height:44px;
+ border:1px solid var(--border);
+ border-radius:13px;
+ display:flex;align-items:center;justify-content:center;
+ position:relative;background:var(--panel);
+}
+.notification svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:1.8}
+.notification-dot{
+ display:none;position:absolute;width:8px;height:8px;
+ background:var(--red2);border-radius:50%;top:8px;right:8px;
+}
+.notification-dot.show{display:block}
+
+.menu-toggle{
+ width:45px;height:45px;border:1px solid var(--border);
+ border-radius:13px;background:var(--panel);
+ display:flex;flex-direction:column;align-items:center;
+ justify-content:center;gap:5px;cursor:pointer;
+}
+.menu-toggle span{
+ width:21px;height:2px;background:var(--red2);
+ border-radius:3px;transition:.25s;
+}
+.menu-toggle.open span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.menu-toggle.open span:nth-child(2){opacity:0}
+.menu-toggle.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+
+.sidebar-overlay{
+ position:fixed;inset:0;background:rgba(0,0,0,.7);
+ z-index:2000;opacity:0;visibility:hidden;transition:.25s;
+}
+.sidebar{
+ position:fixed;top:0;left:0;width:285px;max-width:82%;
+ height:100dvh;overflow-y:auto;
+ background:linear-gradient(160deg,#1b0b11,#090909 75%);
+ border-right:1px solid #4a1725;z-index:2001;
+ transform:translateX(-105%);transition:transform .3s ease;
+ padding:18px 15px 25px;
+}
+body.menu-open .sidebar{transform:translateX(0)}
+body.menu-open .sidebar-overlay{opacity:1;visibility:visible}
+
+.sidebar-header{
+ display:flex;align-items:center;justify-content:space-between;
+ padding-bottom:17px;border-bottom:1px solid var(--border);
+}
+.sidebar-logo{width:145px;height:65px;object-fit:contain}
+.sidebar-close{
+ width:38px;height:38px;border:1px solid var(--border);
+ border-radius:10px;color:#fff;background:var(--panel2);
+ font-size:24px;cursor:pointer;
+}
+.menu-group{margin-top:22px}
+.menu-group-title{
+ font-size:11px;font-weight:800;letter-spacing:1.2px;
+ color:#e36a72;margin:0 0 9px 10px;
+}
+.menu-link{
+ display:flex;align-items:center;gap:12px;min-height:48px;
+ padding:10px 12px;border-radius:11px;color:#e8dfe0;
+ font-size:14px;font-weight:600;margin-bottom:5px;
+ border-left:3px solid transparent;
+}
+.menu-link svg{
+ width:19px;height:19px;stroke:#c7b9bb;fill:none;
+ stroke-width:1.8;flex-shrink:0;
+}
+.menu-link:hover,.menu-link.active{
+ background:var(--redTint);border-left-color:var(--red);color:#fff;
+}
+.menu-link:hover svg,.menu-link.active svg{stroke:var(--red2)}
+
+.logout-button{
+ width:100%;display:flex;align-items:center;gap:12px;
+ min-height:48px;padding:10px 12px;
+ border:1px solid rgba(237,28,36,.25);border-radius:11px;
+ background:rgba(237,28,36,.1);color:#ff777d;
+ font-size:14px;font-weight:bold;cursor:pointer;margin-top:22px;
+}
+.logout-button svg{
+ width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;
+}
+
+.page{width:100%;max-width:1160px;margin:auto;padding:25px 20px 30px}
+.page-heading small{color:var(--red2);font-size:12px;font-weight:800;letter-spacing:1px}
+.page-heading h1{font-size:29px;margin-top:7px;font-weight:900}
+.subtitle{color:var(--muted);font-size:13px;line-height:1.6;margin-top:8px}
+
+/* HERO */
+
+.hero{
+ text-align:center;padding:29px 20px;
+ background:
+ radial-gradient(circle at 90% 10%,rgba(255,69,77,.22),transparent 35%),
+ linear-gradient(135deg,#240b10,#100709);
+ border:1px solid rgba(255,69,77,.35);
+ border-radius:20px;margin-top:23px;
+ box-shadow:0 12px 35px rgba(0,0,0,.2);
+}
+.hero-icon{font-size:49px;margin-bottom:10px}
+.hero h1{font-size:27px;margin-bottom:9px}
+.hero h1 span{color:var(--red2)}
+.hero p{color:#d6bfc2;font-size:13px;line-height:1.7}
+.reward{
+ margin-top:18px;display:inline-block;
+ background:#351b22;border:1px solid #79313a;
+ color:#ff6870;padding:10px 20px;border-radius:30px;font-weight:bold;
+}
+
+/* WALLET */
+
+.wallet{
+ display:flex;justify-content:space-between;align-items:center;
+ background:linear-gradient(135deg,#102d25,#153c30);
+ border:1px solid rgba(56,217,150,.3);
+ padding:19px;border-radius:16px;margin-top:15px;
+}
+.wallet small{color:#a7d5bd;font-size:11px}
+.wallet strong{font-size:25px;color:#50e18c}
+
+/* CARDS */
+
+.card{
+ background:var(--panel);border:1px solid var(--border);
+ border-radius:17px;padding:20px;margin-top:15px;
+ box-shadow:0 8px 25px rgba(0,0,0,.12);
+}
+.card h2{font-size:17px;margin-bottom:10px}
+.card p{font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:13px}
+
+.telegram-card{
+ background:linear-gradient(135deg,#101f2d,#142b40);
+ border-color:rgba(85,167,255,.3);
+}
+.connect-card{
+ background:linear-gradient(135deg,#211326,#17101c);
+ border-color:rgba(167,139,250,.3);
+}
+.coupon-card{
+ background:linear-gradient(135deg,#281b0b,#191109);
+ border-color:rgba(245,185,76,.3);
+}
+
+.btn{
+ width:100%;display:block;border:0;border-radius:11px;
+ padding:14px;text-align:center;font-size:14px;
+ font-weight:bold;cursor:pointer;text-decoration:none;margin-top:10px;
+ transition:.2s;
+}
+.btn:active{transform:scale(.98)}
+.btn-red{
+ background:linear-gradient(135deg,var(--red),var(--red2));
+ color:white;box-shadow:0 5px 18px rgba(237,28,36,.18);
+}
+.btn-green{background:linear-gradient(135deg,#087b48,#20b96c);color:white}
+.btn-dark{background:#29212b;border:1px solid #4b344f;color:white}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+
+input{
+ width:100%;padding:15px;background:#0d080a;color:#fff;
+ border:1px solid #55402b;border-radius:10px;
+ outline:none;font-size:16px;margin:7px 0;text-transform:uppercase;
+}
+input:focus{border-color:#f5c66c}
+input::placeholder{color:#807477}
+
+.status{
+ display:none;padding:13px;border-radius:10px;font-size:13px;
+ line-height:1.5;margin-top:12px;overflow-wrap:anywhere;
+}
+.status.success{display:block;background:#123322;color:#7df0a5;border:1px solid #246b42}
+.status.error{display:block;background:#351a20;color:#ff858b;border:1px solid #77313a}
+.status.info{display:block;background:#192b40;color:#a9d5ff;border:1px solid #315b83}
+
+.small{
+ color:var(--muted);font-size:11px;line-height:1.7;
+ text-align:center;margin-top:19px;
+}
+.hidden{display:none!important}
+footer{text-align:center;padding:35px 0 20px;color:#807477;font-size:12px}
+
+.bottom-nav{
+ position:fixed;left:0;right:0;bottom:0;z-index:900;
+ display:flex;justify-content:space-around;align-items:center;
+ min-height:68px;padding:7px 5px calc(7px + env(safe-area-inset-bottom));
+ background:rgba(10,5,7,.97);backdrop-filter:blur(14px);
+ border-top:1px solid var(--border);
+}
+.bottom-nav a{
+ display:flex;flex-direction:column;align-items:center;
+ justify-content:center;gap:5px;min-width:55px;
+ color:#958588;font-size:10px;font-weight:700;
+}
+.bottom-nav svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8}
+.bottom-nav a:hover,.bottom-nav a.active{color:var(--red2)}
+
+@media(max-width:600px){
+ .topbar{height:85px;padding:0 13px}
+ .brand img{width:68px;height:68px}
+ .brand-name{font-size:22px}
+ .header-actions{gap:8px}
+ .notification,.menu-toggle{width:41px;height:41px}
+ .page{padding:22px 12px 25px}
+ .hero{padding:24px 16px}
+ .hero h1{font-size:25px}
+ .wallet{padding:16px}
+ .card{padding:18px}
+ .bottom-nav a{min-width:48px}
+}
+</style>
+</head>
+
+<body>
+
+<header class="topbar">
+ <a class="brand" href="dashboard.html">
+  <img src="./logo.PNG" alt="CASHORA Logo">
+  <div class="brand-name">CASH<span>ORA</span></div>
+ </a>
+
+ <div class="header-actions">
+  <a class="notification" href="notifications.html" aria-label="Notifications">
+   <svg viewBox="0 0 24 24">
+    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path>
+    <path d="M10 21h4"></path>
+   </svg>
+   <span class="notification-dot" id="notificationDot"></span>
+  </a>
+
+  <button class="menu-toggle" id="menuToggle" type="button"
+   onclick="toggleMenu()" aria-label="Open Menu" aria-expanded="false">
+   <span></span><span></span><span></span>
+  </button>
+ </div>
+</header>
+
+<div class="sidebar-overlay" id="sidebarOverlay"
+ onclick="closeMenu()" aria-hidden="true"></div>
+
+<aside class="sidebar" id="sidebar" aria-label="Dashboard menu">
+ <div class="sidebar-header">
+  <a href="dashboard.html">
+   <img class="sidebar-logo" src="./logo.PNG" alt="CASHORA">
+  </a>
+  <button class="sidebar-close" type="button"
+   onclick="closeMenu()" aria-label="Close Menu">×</button>
+ </div>
+
+ <div class="menu-group">
+  <div class="menu-group-title">ACCOUNT</div>
+  <a class="menu-link" href="account.html">
+   <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 3-7 8-7s8 3 8 7"></path></svg>
+   My Account
+  </a>
+  <a class="menu-link" href="settings.html">
+   <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19 13.5a7 7 0 0 0 0-3l2-1.5-2-3.5-2.4 1a8 8 0 0 0-2.6-1.5L13.5 3h-4L9 5a8 8 0 0 0-2.6 1.5L4 5.5 2 9l2 1.5a7 7 0 0 0 0 3L2 15l2 3.5 2.4-1A8 8 0 0 0 9 19l.5 2h4l.5-2a8 8 0 0 0 2.6-1.5l2.4 1 2-3.5z"></path></svg>
+   Settings
+  </a>
+ </div>
+
+ <div class="menu-group">
+  <div class="menu-group-title">EARN MONEY</div>
+  <a class="menu-link" href="tasks.html">
+   <svg viewBox="0 0 24 24"><path d="M9 5h11M9 12h11M9 19h11"></path><path d="m3 5 1 1 2-2M3 12l1 1 2-2M3 19l1 1 2-2"></path></svg>
+   My Task
+  </a>
+  <a class="menu-link" href="watch-ads.html">
+   <svg viewBox="0 0 24 24"><path d="m9 6 10 6-10 6z"></path><rect x="3" y="3" width="18" height="18" rx="3"></rect></svg>
+   PTC
+  </a>
+  <a class="menu-link" href="campaigns.html">
+   <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 9h10M7 13h7"></path></svg>
+   Campaign
+  </a>
+ </div>
+
+ <div class="menu-group">
+  <div class="menu-group-title">WALLET</div>
+  <a class="menu-link" href="wallet.html">
+   <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="15" rx="3"></rect><path d="M2 9h20M16 15h2"></path></svg>
+   Wallet
+  </a>
+  <a class="menu-link" href="withdraw.html">
+   <svg viewBox="0 0 24 24"><path d="M12 3v18M5 10l7-7 7 7"></path></svg>
+   Withdraw
+  </a>
+ </div>
+
+ <div class="menu-group">
+  <div class="menu-group-title">REWARDS & REFERRALS</div>
+  <a class="menu-link" href="spin-win.html">
+   <svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"></path><circle cx="12" cy="12" r="9"></circle></svg>
+   Spin Win
+  </a>
+  <a class="menu-link" href="referral.html">
+   <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M20 8v6M23 11h-6"></path></svg>
+   Invited Friend
+  </a>
+  <a class="menu-link active" href="daily-coupon.html">
+   <svg viewBox="0 0 24 24"><path d="M3 8h18v12H3z"></path><path d="M12 8v12M3 12h18M12 8c-5 0-5-6-2-6s2 6 2 6zm0 0c5 0 5-6 2-6s-2 6-2 6z"></path></svg>
+   Daily Coupon
+  </a>
+ </div>
+
+ <div class="menu-group">
+  <div class="menu-group-title">ACTIVITY</div>
+  <a class="menu-link" href="transactions.html">
+   <svg viewBox="0 0 24 24"><path d="M4 4v6h6M20 20v-6h-6"></path><path d="M5 15a8 8 0 0 0 14 2M19 9A8 8 0 0 0 5 7"></path></svg>
+   Transaction History
+  </a>
+  <a class="menu-link" href="notifications.html">
+   <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg>
+   Notifications
+  </a>
+ </div>
+
+ <button class="logout-button" type="button" onclick="logoutUser()">
+  <svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3"></path><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"></path></svg>
+  Logout
+ </button>
+</aside>
+
+<main class="page">
+
+ <div class="page-heading">
+  <small>CASHORA REWARDS</small>
+  <h1>Daily Coupon</h1>
+  <p class="subtitle">Join our official Telegram channel and claim your daily reward.</p>
+ </div>
+
+ <section class="hero">
+  <div class="hero-icon">🎁</div>
+  <h1>Daily <span>Coupon</span></h1>
+  <p>Join our official CASHORA Telegram channel, connect your Telegram account and claim your daily reward.</p>
+  <div class="reward">🎉 2 TOKENS DAILY</div>
+ </section>
+
+ <div class="wallet">
+  <div>
+   <small>YOUR TOKEN BALANCE</small>
+   <div style="font-weight:bold;margin-top:5px">CASHORA Wallet</div>
+  </div>
+  <strong id="tokenBalance">--</strong>
+ </div>
+
+ <section class="card telegram-card">
+  <h2>📲 Step 1 – Join Telegram Channel</h2>
+  <p>Join the official CASHORA Telegram channel to access daily coupon rewards.</p>
+  <a class="btn btn-green" href="https://t.me/cashoracom" target="_blank" rel="noopener">
+   JOIN TELEGRAM CHANNEL
+  </a>
+ </section>
+
+ <section class="card connect-card">
+  <h2>🔗 Step 2 – Connect Telegram Account</h2>
+  <p>Connect your Telegram account with CASHORA. Use the same Telegram account that joined our channel.</p>
+
+  <button class="btn btn-red" id="connectBtn" onclick="connectTelegram()">
+   CONNECT TELEGRAM
+  </button>
+
+  <a class="btn btn-dark hidden" id="openBotBtn" href="#" target="_blank" rel="noopener">
+   OPEN TELEGRAM BOT
+  </a>
+
+  <button class="btn btn-dark" id="verifyBtn" onclick="verifyTelegram()" disabled>
+   VERIFY TELEGRAM CONNECTION
+  </button>
+
+  <div id="telegramStatus" class="status"></div>
+ </section>
+
+ <section class="card coupon-card">
+  <h2>🎟️ Step 3 – Enter Daily Coupon</h2>
+  <p>Get today's coupon code from the official CASHORA Telegram channel and enter it below.</p>
+
+  <input id="couponCode" type="text" maxlength="100"
+   placeholder="ENTER DAILY COUPON CODE" autocomplete="off">
+
+  <button class="btn btn-red" id="claimBtn" onclick="claimCoupon()">
+   CLAIM 2 TOKENS
+  </button>
+
+  <div id="claimStatus" class="status"></div>
+ </section>
+
+ <p class="small">
+  One claim per user per Sri Lanka calendar day.<br>
+  Telegram channel membership is checked by our secure server.
+ </p>
+
+ <footer>© 2026 CASHORA. All Rights Reserved.</footer>
+
+</main>
+
+<nav class="bottom-nav" aria-label="Bottom navigation">
+ <a href="dashboard.html">
+  <svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"></path></svg>
+  <span>Home</span>
+ </a>
+ <a href="tasks.html">
+  <svg viewBox="0 0 24 24"><path d="M9 5h11M9 12h11M9 19h11"></path><path d="m3 5 1 1 2-2M3 12l1 1 2-2M3 19l1 1 2-2"></path></svg>
+  <span>My Tasks</span>
+ </a>
+ <a href="wallet.html">
+  <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="15" rx="3"></rect><path d="M2 9h20M16 15h2"></path></svg>
+  <span>Wallet</span>
+ </a>
+ <a href="watch-ads.html">
+  <svg viewBox="0 0 24 24"><path d="m9 6 10 6-10 6z"></path><rect x="3" y="3" width="18" height="18" rx="3"></rect></svg>
+  <span>PTC</span>
+ </a>
+ <a href="account.html">
+  <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 3-7 8-7s8 3 8 7"></path></svg>
+  <span>Account</span>
+ </a>
+</nav>
+
+<script>
+const SUPABASE_URL = "https://zsitqabyplglcppvuetj.supabase.co";
+const SUPABASE_KEY = "sb_publishable_NbGpP3kHSfLH9Yqjd_EgDw_mITmJJ_Z";
+const BOT_USERNAME = "CashoraCouponBot";
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let currentSession = null;
+const $ = id => document.getElementById(id);
+
+/* SIDEBAR */
+
+function toggleMenu(){
+ const isOpen = !document.body.classList.contains("menu-open");
+
+ if(isOpen){
+  document.body.classList.add("menu-open");
+ }else{
+  closeMenu();
+ }
+
+ const toggle = $("menuToggle");
+
+ if(toggle){
+  toggle.classList.toggle("open",isOpen);
+  toggle.setAttribute("aria-expanded",String(isOpen));
+  toggle.setAttribute("aria-label",isOpen ? "Close Menu" : "Open Menu");
+ }
+}
+
+function closeMenu(){
+ document.body.classList.remove("menu-open");
+
+ const toggle = $("menuToggle");
+
+ if(toggle){
+  toggle.classList.remove("open");
+  toggle.setAttribute("aria-expanded","false");
+  toggle.setAttribute("aria-label","Open Menu");
+ }
+}
+
+document.addEventListener("keydown",function(event){
+ if(event.key === "Escape") closeMenu();
+});
+
+document.querySelectorAll(".sidebar .menu-link[href]").forEach(function(link){
+ link.addEventListener("click",closeMenu);
+});
+
+/* LOGOUT */
+
+async function logoutUser(){
+ closeMenu();
+
+ const {error} = await db.auth.signOut();
+
+ if(error){
+  console.log("Logout error:",error.message);
+  return;
+ }
+
+ window.location.href = "index.html";
+}
+
+/* STATUS */
+
+function showStatus(id,message,type="info"){
+ const el = $(id);
+ el.className = "status " + type;
+ el.textContent = message;
+}
+
+function hideStatus(id){
+ $(id).className = "status";
+ $(id).textContent = "";
+}
+
+function setBusy(buttonId,busy,busyText,normalText){
+ const btn = $(buttonId);
+ btn.disabled = busy;
+ btn.textContent = busy ? busyText : normalText;
+}
+
+/* AUTHENTICATION */
+
+async function getLoggedInUser(){
+ const {data,error} = await db.auth.getSession();
+
+ if(error) throw error;
+
+ currentSession = data.session;
+
+ if(!currentSession){
+  window.location.href = "index.html";
+  throw new Error("Please login to your CASHORA account.");
+ }
+
+ return currentSession.user;
+}
+
+/* WALLET */
+
+async function refreshWallet(){
+ if(!currentSession) return;
+
+ const {data,error} = await db
+  .from("wallets")
+  .select("tokens")
+  .eq("user_id",currentSession.user.id)
+  .maybeSingle();
+
+ if(error){
+  $("tokenBalance").textContent = "--";
+  return;
+ }
+
+ $("tokenBalance").textContent =
+  Number(data?.tokens || 0).toLocaleString();
+}
+
+/* EDGE FUNCTION */
+
+async function callCouponFunction(payload){
+ const {data:sessionData,error:sessionError} =
+  await db.auth.getSession();
+
+ if(sessionError) throw sessionError;
+
+ if(!sessionData.session){
+  window.location.href = "index.html";
+  throw new Error("Please login first.");
+ }
+
+ const {data,error} = await db.functions.invoke(
+  "daily-coupon",
+  {body:payload}
+ );
+
+ if(error){
+  let message = error.message || "Request failed.";
+
+  if(error.context && typeof error.context.json === "function"){
+   try{
+    const detail = await error.context.json();
+    message = detail.error || detail.message || message;
+   }catch(_){}
+  }
+
+  throw new Error(message);
+ }
+
+ if(data?.error) throw new Error(data.error);
+
+ return data;
+}
+
+/* CONNECT TELEGRAM */
+
+async function connectTelegram(){
+ hideStatus("telegramStatus");
+ setBusy("connectBtn",true,"CONNECTING...","CONNECT TELEGRAM");
+
+ try{
+  await getLoggedInUser();
+
+  const data = await callCouponFunction({
+   action:"create_link"
+  });
+
+  const telegramUrl = data?.link;
+
+  if(
+   typeof telegramUrl !== "string" ||
+   !telegramUrl.startsWith("https://t.me/" + BOT_USERNAME + "?start=")
+  ){
+   throw new Error(
+    "The server response did not contain a valid CASHORA Telegram link. Please try again."
+   );
+  }
+
+  $("openBotBtn").href = telegramUrl;
+  $("openBotBtn").classList.remove("hidden");
+  $("verifyBtn").disabled = false;
+
+  showStatus(
+   "telegramStatus",
+   "Telegram link created successfully! Open the bot, press START, then return here to verify your connection.",
+   "success"
+  );
+
+ }catch(error){
+  showStatus("telegramStatus",error.message,"error");
+ }finally{
+  setBusy("connectBtn",false,"","CONNECT TELEGRAM");
+ }
+}
+
+/* VERIFY TELEGRAM */
+
+async function verifyTelegram(){
+ hideStatus("telegramStatus");
+ setBusy("verifyBtn",true,"CHECKING...","VERIFY TELEGRAM CONNECTION");
+
+ try{
+  await getLoggedInUser();
+
+  const data = await callCouponFunction({
+   action:"verify"
+  });
+
+  const verified =
+   data?.verified === true ||
+   data?.linked === true ||
+   data?.is_linked === true ||
+   data?.telegram_linked === true ||
+   data?.status === "verified" ||
+   data?.status === "linked" ||
+   data?.data?.verified === true ||
+   data?.data?.linked === true;
+
+  if(verified){
+   showStatus(
+    "telegramStatus",
+    "Telegram account successfully connected! You can now claim your daily coupon.",
+    "success"
+   );
+
+   $("verifyBtn").disabled = true;
+
+  }else{
+   showStatus(
+    "telegramStatus",
+    data?.message ||
+    "Telegram connection not detected yet. Open the bot and press START, then try again.",
+    "info"
+   );
+  }
+
+ }catch(error){
+  showStatus("telegramStatus",error.message,"error");
+ }finally{
+  setBusy("verifyBtn",false,"","VERIFY TELEGRAM CONNECTION");
+ }
+}
+
+/* CLAIM COUPON */
+
+async function claimCoupon(){
+ hideStatus("claimStatus");
+
+ const code = $("couponCode").value.trim();
+
+ if(!code){
+  showStatus("claimStatus","Please enter today's coupon code.","error");
+  return;
+ }
+
+ setBusy("claimBtn",true,"CLAIMING...","CLAIM 2 TOKENS");
+
+ try{
+  await getLoggedInUser();
+
+  const data = await callCouponFunction({
+   action:"claim",
+   coupon_code:code
+  });
+
+  const reward = Number(
+   data?.reward_tokens ??
+   data?.reward ??
+   data?.tokens ??
+   data?.data?.reward_tokens ??
+   2
+  );
+
+  showStatus(
+   "claimStatus",
+   "Congratulations! Your daily coupon was claimed successfully. +" +
+   reward + " Tokens added to your wallet.",
+   "success"
+  );
+
+  $("couponCode").value = "";
+  await refreshWallet();
+
+ }catch(error){
+  showStatus("claimStatus",error.message,"error");
+ }finally{
+  setBusy("claimBtn",false,"","CLAIM 2 TOKENS");
+ }
+}
+
+/* INITIALIZE */
+
+async function initializePage(){
+ try{
+  await getLoggedInUser();
+  await refreshWallet();
+ }catch(error){
+  console.error("CASHORA Daily Coupon:",error.message);
+ }
+}
+
+db.auth.onAuthStateChange((_event,session)=>{
+ currentSession = session;
+ if(!session) window.location.href = "index.html";
+});
+
+initializePage();
+</script>
+
+</body>
+</html>
