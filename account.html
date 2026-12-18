@@ -1,0 +1,1166 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#080506">
+<title>My Account | CASHORA</title>
+<link rel="icon" href="./logo.PNG">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --bg:#080506;
+  --panel:#14090b;
+  --panel2:#1d0c0f;
+  --red:#ed1c24;
+  --red2:#ff454d;
+  --redTint:rgba(237,28,36,.13);
+  --text:#fff;
+  --muted:#b8a7a9;
+  --border:rgba(255,55,65,.2);
+  --green:#38d996;
+  --card:#171313;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:Arial,Helvetica,sans-serif;
+  color:var(--text);
+  min-height:100vh;
+  padding-bottom:90px;
+  background:
+    radial-gradient(ellipse at 50% -12%,rgba(190,15,25,.25),transparent 55%),
+    radial-gradient(ellipse at 100% 45%,rgba(100,0,12,.10),transparent 45%),
+    var(--bg);
+}
+body.menu-open{overflow:hidden}
+button,a{-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer}
+a{color:inherit;text-decoration:none}
+.container{width:min(1160px,100%);margin:auto;padding:0 16px}
+/* HEADER */
+.topbar{
+  position:sticky;
+  top:0;
+  z-index:1000;
+  background:rgba(8,4,5,.96);
+  backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--border);
+}
+.topbar-inner{
+  min-height:96px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+.brand{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  min-width:0;
+}
+.brand img{
+  width:76px;
+  height:76px;
+  object-fit:contain;
+  display:block;
+  flex-shrink:0;
+  filter:drop-shadow(0 0 14px rgba(237,28,36,.28));
+}
+.brand-name{
+  font-size:25px;
+  font-weight:900;
+  letter-spacing:1px;
+  white-space:nowrap;
+}
+.brand-name .cash{color:#fff}
+.brand-name .ora{color:#ed1c24}
+/* HEADER ACTIONS */
+.header-actions{
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+.notification-link{
+  width:45px;height:45px;position:relative;
+  display:grid;place-items:center;
+  border:1px solid rgba(255,255,255,.35);
+  border-radius:13px;
+  background:linear-gradient(145deg,#292929,#111111);
+  color:#ffffff;transition:.2s
+}
+.notification-link:hover{
+  border-color:#ffffff;
+  box-shadow:0 0 20px rgba(255,255,255,.2)
+}
+.notification-link svg{
+  width:23px;height:23px;fill:none;stroke:currentColor;
+  stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round
+}
+.notification-dot{
+  position:absolute;top:8px;right:8px;
+  width:8px;height:8px;border-radius:50%;
+  background:#ff454b;border:1px solid #080506;
+  display:none;box-shadow:0 0 8px #ff454b
+}
+.notification-dot.show{display:block}
+/* MENU BUTTON */
+.menu-toggle{
+  width:45px;
+  height:45px;
+  border:1px solid var(--border);
+  border-radius:13px;
+  background:var(--panel);
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  gap:5px;
+  transition:.2s;
+  flex-shrink:0;
+}
+.menu-toggle span{
+  width:21px;
+  height:2px;
+  background:var(--red2);
+  border-radius:5px;
+  transition:.25s;
+}
+.menu-toggle:hover{
+  border-color:var(--red2);
+}
+.menu-toggle.open span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.menu-toggle.open span:nth-child(2){opacity:0}
+.menu-toggle.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+/* SIDEBAR */
+.sidebar-overlay{
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.7);
+  z-index:2000;
+  opacity:0;
+  visibility:hidden;
+  transition:.25s;
+}
+.sidebar{
+  position:fixed;
+  top:0;
+  left:0;
+  width:285px;
+  max-width:82%;
+  height:100dvh;
+  overflow-y:auto;
+  background:linear-gradient(160deg,#1b0b11,#090909 75%);
+  border-right:1px solid #4a1725;
+  z-index:2001;
+  transform:translateX(-105%);
+  transition:transform .3s ease;
+  padding:18px 15px 25px;
+}
+body.menu-open .sidebar{transform:translateX(0)}
+body.menu-open .sidebar-overlay{
+  opacity:1;
+  visibility:visible;
+}
+.sidebar-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding-bottom:17px;
+  border-bottom:1px solid var(--border);
+}
+.sidebar-logo{
+  width:145px;
+  height:65px;
+  object-fit:contain;
+  object-position:left center;
+  display:block;
+}
+.sidebar-close{
+  width:38px;
+  height:38px;
+  border:1px solid var(--border);
+  border-radius:10px;
+  color:#fff;
+  background:var(--panel2);
+  font-size:24px;
+  cursor:pointer;
+}
+.menu-group{margin-top:22px}
+.menu-group-title{
+  font-size:11px;
+  font-weight:800;
+  letter-spacing:1.2px;
+  color:#e36a72;
+  margin:0 0 9px 10px;
+}
+.menu-link{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  min-height:48px;
+  padding:10px 12px;
+  border-radius:11px;
+  color:#e8dfe0;
+  font-size:14px;
+  font-weight:600;
+  margin-bottom:5px;
+  border-left:3px solid transparent;
+}
+.menu-link svg{
+  width:19px;
+  height:19px;
+  stroke:#c7b9bb;
+  fill:none;
+  stroke-width:1.8;
+  flex-shrink:0;
+}
+.menu-link:hover,
+.menu-link.active{
+  background:var(--redTint);
+  border-left-color:var(--red);
+  color:#fff;
+}
+.menu-link:hover svg,
+.menu-link.active svg{stroke:var(--red2)}
+.logout-button{
+  width:100%;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  min-height:48px;
+  padding:10px 12px;
+  border:1px solid rgba(237,28,36,.25);
+  border-radius:11px;
+  background:rgba(237,28,36,.1);
+  color:#ff777d;
+  font-size:14px;
+  font-weight:bold;
+  cursor:pointer;
+  margin-top:22px;
+}
+.logout-button svg{
+  width:19px;
+  height:19px;
+  stroke:currentColor;
+  fill:none;
+  stroke-width:1.8;
+}
+/* MAIN */
+.page-content{
+  width:100%;
+  max-width:650px;
+  margin:auto;
+  padding:22px 16px;
+}
+.page-heading{margin-bottom:20px}
+.page-heading h1{
+  font-size:25px;
+  margin-bottom:7px;
+}
+.page-heading h1 span{color:var(--red)}
+.page-heading p{
+  color:var(--muted);
+  font-size:13px;
+  line-height:1.5;
+}
+/* AD SLOTS - FRAMELESS */
+.account-ad-slot{
+  display:none;
+  width:100%;
+  margin:12px auto;
+  text-align:center;
+  overflow:hidden;
+}
+.account-ad-slot.show{display:block}
+.account-ad-slot iframe,
+.account-ad-slot img{
+  max-width:100%;
+  border:0;
+}
+/* PROFILE CARD */
+.profile-card{
+  position:relative;
+  overflow:hidden;
+  background:
+    radial-gradient(circle at 50% 0%,rgba(237,28,36,.25),transparent 55%),
+    linear-gradient(145deg,#281016,#171012 65%,#100b0d);
+  border:1px solid rgba(255,65,75,.35);
+  border-radius:20px;
+  padding:28px 18px;
+  text-align:center;
+  box-shadow:
+    0 12px 35px rgba(0,0,0,.3),
+    0 0 25px rgba(180,15,30,.12);
+  margin-bottom:22px;
+}
+.profile-card:before{
+  content:"";
+  position:absolute;
+  top:0;
+  left:12%;
+  right:12%;
+  height:2px;
+  background:linear-gradient(90deg,transparent,#ff454d,transparent);
+}
+.avatar{
+  width:100px;
+  height:100px;
+  margin:0 auto 15px;
+  border-radius:50%;
+  background:linear-gradient(135deg,#8d101d,#f02c38);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:38px;
+  font-weight:bold;
+  overflow:hidden;
+  border:3px solid rgba(255,255,255,.2);
+  box-shadow:0 0 25px rgba(237,37,37,.3);
+}
+.avatar img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+.username{
+  font-size:21px;
+  font-weight:bold;
+  margin-bottom:7px;
+  overflow-wrap:anywhere;
+}
+.email{
+  color:#c2b3b6;
+  font-size:13px;
+  overflow-wrap:anywhere;
+}
+.account-badge{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  margin-top:15px;
+  padding:8px 16px;
+  border-radius:30px;
+  background:rgba(237,37,37,.13);
+  border:1px solid rgba(237,37,37,.4);
+  color:#ff777e;
+  font-size:11px;
+  font-weight:bold;
+  letter-spacing:.7px;
+}
+/* SECTION */
+.section-title{
+  font-size:17px;
+  margin:23px 0 13px;
+}
+.section-title span{color:var(--red)}
+/* ACCOUNT DETAILS CARD */
+.details-card{
+  position:relative;
+  background:linear-gradient(145deg,#201416,#151012 65%,#100d0e);
+  border:1px solid rgba(255,55,65,.25);
+  border-radius:17px;
+  overflow:hidden;
+  margin-bottom:22px;
+  box-shadow:0 10px 28px rgba(0,0,0,.22);
+}
+.details-card:before{
+  content:"";
+  position:absolute;
+  top:0;
+  left:0;
+  width:3px;
+  height:100%;
+  background:linear-gradient(180deg,#ff454d,#9e1522,transparent);
+}
+.detail-row{
+  padding:17px 16px 17px 20px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  border-bottom:1px solid rgba(255,255,255,.07);
+}
+.detail-row:last-child{border-bottom:0}
+.detail-label{
+  color:#aa989d;
+  font-size:12px;
+  margin-bottom:7px;
+}
+.detail-value{
+  color:white;
+  font-size:13px;
+  font-weight:600;
+  overflow-wrap:anywhere;
+  line-height:1.5;
+}
+.copy-btn{
+  background:linear-gradient(135deg,#54121c,#861b29);
+  border:1px solid #a72a38;
+  color:#ffb2b6;
+  padding:9px 12px;
+  border-radius:9px;
+  font-size:11px;
+  font-weight:bold;
+  cursor:pointer;
+  flex-shrink:0;
+  transition:.2s;
+}
+.copy-btn:active{transform:scale(.96)}
+/* SHORTCUT CARDS */
+.shortcut-grid{
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:13px;
+  margin-bottom:22px;
+}
+.shortcut{
+  position:relative;
+  overflow:hidden;
+  min-height:82px;
+  display:flex;
+  align-items:center;
+  gap:11px;
+  background:linear-gradient(145deg,#24151a,#171114 75%);
+  border:1px solid rgba(255,55,65,.23);
+  border-radius:15px;
+  padding:16px 12px;
+  color:white;
+  text-decoration:none;
+  transition:transform .2s,border-color .2s,box-shadow .2s;
+  box-shadow:0 8px 20px rgba(0,0,0,.2);
+}
+.shortcut:after{
+  content:"";
+  position:absolute;
+  width:65px;
+  height:65px;
+  right:-28px;
+  bottom:-35px;
+  background:rgba(237,28,36,.12);
+  border-radius:50%;
+  filter:blur(2px);
+}
+.shortcut:hover{
+  border-color:#ff454d;
+  transform:translateY(-3px);
+  box-shadow:0 12px 25px rgba(237,28,36,.12);
+}
+.shortcut-icon{
+  width:42px;
+  height:42px;
+  flex-shrink:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:12px;
+  background:linear-gradient(145deg,rgba(237,37,37,.25),rgba(237,37,37,.08));
+  border:1px solid rgba(255,75,85,.2);
+  font-size:20px;
+}
+.shortcut-text{min-width:0}
+.shortcut-text strong{
+  display:block;
+  font-size:12px;
+  margin-bottom:6px;
+}
+.shortcut-text small{
+  color:#aa999d;
+  font-size:10px;
+  line-height:1.4;
+}
+/* LOGOUT */
+.logout-main{
+  width:100%;
+  padding:15px;
+  border:1px solid #b52b39;
+  background:linear-gradient(100deg,#65101c,#a51a27);
+  color:white;
+  border-radius:12px;
+  font-size:14px;
+  font-weight:bold;
+  cursor:pointer;
+  margin:10px 0 20px;
+  box-shadow:0 8px 22px rgba(150,15,30,.18);
+  transition:.2s;
+}
+.logout-main:active{transform:scale(.99)}
+/* LOADING AND ERROR */
+.loading{
+  color:#aaa;
+  text-align:center;
+  padding:30px 10px;
+  font-size:13px;
+}
+.error{
+  color:#ff777e;
+  text-align:center;
+  padding:20px;
+  font-size:13px;
+  background:rgba(237,28,36,.08);
+  border:1px solid var(--border);
+  border-radius:12px;
+}
+/* TOAST */
+.toast{
+  position:fixed;
+  bottom:95px;
+  left:50%;
+  transform:translateX(-50%);
+  background:#292020;
+  border:1px solid var(--red);
+  color:white;
+  padding:11px 18px;
+  border-radius:9px;
+  font-size:12px;
+  display:none;
+  z-index:10000;
+  max-width:90%;
+  text-align:center;
+  box-shadow:0 8px 25px rgba(0,0,0,.35);
+}
+/* BOTTOM NAV - REFERRAL DESIGN */
+.bottom-nav{
+  position:fixed;
+  left:0;
+  right:0;
+  bottom:0;
+  z-index:900;
+  display:flex;
+  justify-content:space-around;
+  align-items:center;
+  min-height:68px;
+  padding:7px 5px calc(7px + env(safe-area-inset-bottom));
+  background:rgba(10,5,7,.97);
+  backdrop-filter:blur(14px);
+  border-top:1px solid var(--border);
+}
+.bottom-nav a{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  min-width:55px;
+  color:#958588;
+  font-size:10px;
+  font-weight:700;
+}
+.bottom-nav svg{
+  width:21px;
+  height:21px;
+  stroke:currentColor;
+  fill:none;
+  stroke-width:1.8;
+}
+.bottom-nav a:hover{color:var(--red2)}
+.bottom-nav a.active{color:var(--red2)}
+footer{
+  text-align:center;
+  color:#777;
+  font-size:11px;
+  padding:10px 0 20px;
+}
+@media(hover:hover){
+  .shortcut:hover{transform:translateY(-3px)}
+}
+@media(max-width:600px){
+  .topbar-inner{min-height:85px}
+  .brand img{width:68px;height:68px}
+  .brand-name{font-size:22px}
+  .header-actions{gap:8px}
+  .notification-link{width:41px;height:41px}
+  .menu-toggle{width:41px;height:41px}
+  .page-content{padding-top:18px}
+  .bottom-nav a{min-width:48px}
+}
+@media(max-width:380px){
+  .brand img{width:55px;height:55px}
+  .brand-name{font-size:19px}
+  .shortcut-grid{grid-template-columns:1fr}
+  .detail-row{padding:13px}
+  .bottom-nav a{font-size:9px;gap:3px}
+  .bottom-nav svg{width:21px;height:21px}
+  .sidebar{padding:18px 15px 25px}
+}
+</style>
+</head>
+<body>
+<div class="sidebar-overlay" id="sidebarOverlay"
+     onclick="closeMenu()" aria-hidden="true"></div>
+<!-- SIDEBAR - REFERRAL DESIGN -->
+<aside class="sidebar" id="sidebar" aria-label="Dashboard menu">
+  <div class="sidebar-header">
+    <a href="dashboard.html" onclick="closeMenu()">
+      <img class="sidebar-logo cashora-logo" src="./logo.PNG" alt="CASHORA Logo">
+    </a>
+    <button class="sidebar-close" type="button"
+            onclick="closeMenu()" aria-label="Close Menu">×</button>
+  </div>
+  <div class="menu-group">
+    <div class="menu-group-title">ACCOUNT</div>
+    <a class="menu-link active" href="account.html" aria-current="page">
+      <svg viewBox="0 0 24 24">
+        <circle cx="12" cy="8" r="4"></circle>
+        <path d="M4 21c0-4 3-7 8-7s8 3 8 7"></path>
+      </svg>
+      My Account
+    </a>
+    <a class="menu-link" href="settings.html">
+      <svg viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path d="M19 13.5a7 7 0 0 0 0-3l2-1.5-2-3.5-2.4 1a8 8 0 0 0-2.6-1.5L13.5 3h-4L9 5a8 8 0 0 0-2.6 1.5L4 5.5 2 9l2 1.5a7 7 0 0 0 0 3L2 15l2 3.5 2.4-1A8 8 0 0 0 9 19l.5 2h4l.5-2a8 8 0 0 0 2.6-1.5l2.4 1 2-3.5z"></path>
+      </svg>
+      Settings
+    </a>
+  </div>
+  <div class="menu-group">
+    <div class="menu-group-title">EARN MONEY</div>
+    <a class="menu-link" href="tasks.html">
+      <svg viewBox="0 0 24 24">
+        <path d="m3 6 2 2 4-4"></path>
+        <path d="M12 6h9"></path>
+        <path d="m3 16 2 2 4-4"></path>
+        <path d="M12 16h9"></path>
+        <path d="M12 11h9"></path>
+      </svg>
+      My Task
+    </a>
+    <a class="menu-link" href="watch-ads.html">
+      <svg viewBox="0 0 24 24">
+        <path d="m9 6 10 6-10 6z"></path>
+        <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+      </svg>
+      PTC
+    </a>
+    <a class="menu-link" href="campaigns.html">
+      <svg viewBox="0 0 24 24">
+        <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+        <path d="M7 9h10M7 13h7"></path>
+      </svg>
+      Campaign
+    </a>
+    <a class="menu-link" href="faucet.html">
+      <svg viewBox="0 0 24 24">
+        <path d="M12 3c-3 4-6 7-6 11a6 6 0 0 0 12 0c0-4-3-7-6-11z"></path>
+        <path d="M9 15a3 3 0 0 0 3 3"></path>
+      </svg>
+      <span>Faucet</span>
+    </a>
+  </div>
+  <div class="menu-group">
+    <div class="menu-group-title">WALLET</div>
+    <a class="menu-link" href="wallet.html">
+      <svg viewBox="0 0 24 24">
+        <rect x="2" y="5" width="20" height="15" rx="3"></rect>
+        <path d="M2 9h20M16 15h2"></path>
+      </svg>
+      Wallet
+    </a>
+    <a class="menu-link" href="withdraw.html">
+      <svg viewBox="0 0 24 24">
+        <path d="M12 3v18M5 10l7-7 7 7"></path>
+      </svg>
+      Withdraw
+    </a>
+  </div>
+  <div class="menu-group">
+    <div class="menu-group-title">REWARDS &amp; REFERRALS</div>
+    <a class="menu-link" href="spin-win.html">
+      <svg viewBox="0 0 24 24">
+        <path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"></path>
+        <circle cx="12" cy="12" r="9"></circle>
+      </svg>
+      Spin Win
+    </a>
+    <a class="menu-link" href="referral.html">
+      <svg viewBox="0 0 24 24">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+        <circle cx="9" cy="7" r="4"></circle>
+        <path d="M20 8v6M23 11h-6"></path>
+      </svg>
+      Invited Friend
+    </a>
+    <a class="menu-link" href="daily-coupon.html">
+      <svg viewBox="0 0 24 24"><path d="M3 8h18v12H3z"></path><path d="M12 8v12M3 12h18M12 8c-5 0-5-6-2-6s2 6 2 6zm0 0c5 0 5-6 2-6s2 6 2 6z"></path></svg>
+      <span>Daily Coupon</span>
+    </a>
+  </div>
+  <div class="menu-group">
+    <div class="menu-group-title">ACTIVITY</div>
+    <a class="menu-link" href="transactions.html">
+      <svg viewBox="0 0 24 24">
+        <path d="M4 4v6h6M20 20v-6h-6"></path>
+        <path d="M5 15a8 8 0 0 0 14 2M19 9A8 8 0 0 0 5 7"></path>
+      </svg>
+      Transaction History
+    </a>
+    <a class="menu-link" href="notifications.html">
+      <svg viewBox="0 0 24 24">
+        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path>
+        <path d="M10 21h4"></path>
+      </svg>
+      Notifications
+    </a>
+  </div>
+  <button class="logout-button" type="button" onclick="logout()">
+    <svg viewBox="0 0 24 24">
+      <path d="M10 17l5-5-5-5M15 12H3"></path>
+      <path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"></path>
+    </svg>
+    Logout
+  </button>
+</aside>
+<!-- HEADER -->
+<header class="topbar">
+  <div class="container topbar-inner">
+    <a class="brand" href="dashboard.html" aria-label="CASHORA Home">
+      <img class="cashora-logo" src="./logo.PNG" alt="CASHORA Logo">
+      <span class="brand-name">
+        <span class="cash">CASH</span><span class="ora">ORA</span>
+      </span>
+    </a>
+    <div class="header-actions">
+      <a class="notification-link" href="notifications.html" aria-label="Notifications">
+        <svg viewBox="0 0 24 24">
+          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path>
+          <path d="M10 21h4"></path>
+        </svg>
+        <span class="notification-dot" id="notificationDot"></span>
+      </a>
+      <button class="menu-toggle" id="menuToggle" type="button"
+              onclick="toggleMenu()" aria-label="Open Menu"
+              aria-expanded="false" aria-controls="sidebar">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+</header>
+<!-- MAIN CONTENT -->
+<main class="page-content">
+  <div class="page-heading">
+    <h1>My <span>Account</span></h1>
+    <p>Manage your CASHORA account information.</p>
+  </div>
+  <!-- TOP AD -->
+  <div id="accountTopAd" class="account-ad-slot"></div>
+  <div id="loading" class="loading">Loading your account...</div>
+  <div id="errorMessage" class="error" style="display:none"></div>
+  <div id="accountContent" style="display:none">
+    <section class="profile-card">
+      <div class="avatar" id="avatar">U</div>
+      <div class="username" id="profileUsername">User</div>
+      <div class="email" id="profileEmail">Loading...</div>
+      <div class="account-badge">✓ CASHORA MEMBER</div>
+    </section>
+    <!-- MAIN AD -->
+    <div id="accountMainAd" class="account-ad-slot"></div>
+    <h2 class="section-title">Account <span>Information</span></h2>
+    <section class="details-card">
+      <div class="detail-row">
+        <div>
+          <div class="detail-label">Username</div>
+          <div class="detail-value" id="detailUsername">-</div>
+        </div>
+      </div>
+      <div class="detail-row">
+        <div>
+          <div class="detail-label">Email Address</div>
+          <div class="detail-value" id="detailEmail">-</div>
+        </div>
+      </div>
+      <div class="detail-row">
+        <div style="min-width:0">
+          <div class="detail-label">Account ID</div>
+          <div class="detail-value" id="detailId">-</div>
+        </div>
+        <button class="copy-btn" id="copyIdBtn">COPY ID</button>
+      </div>
+      <div class="detail-row">
+        <div>
+          <div class="detail-label">Account Created</div>
+          <div class="detail-value" id="detailCreated">-</div>
+        </div>
+      </div>
+    </section>
+    <h2 class="section-title">Account <span>Shortcuts</span></h2>
+    <section class="shortcut-grid">
+      <a href="dashboard.html" class="shortcut">
+        <div class="shortcut-icon">🏠</div>
+        <div class="shortcut-text">
+          <strong>Dashboard</strong>
+          <small>Go to dashboard</small>
+        </div>
+      </a>
+      <a href="wallet.html" class="shortcut">
+        <div class="shortcut-icon">💰</div>
+        <div class="shortcut-text">
+          <strong>My Wallet</strong>
+          <small>Check your balance</small>
+        </div>
+      </a>
+      <a href="transaction-history.html" class="shortcut">
+        <div class="shortcut-icon">📊</div>
+        <div class="shortcut-text">
+          <strong>Transactions</strong>
+          <small>View transaction history</small>
+        </div>
+      </a>
+      <a href="withdraw.html" class="shortcut">
+        <div class="shortcut-icon">💸</div>
+        <div class="shortcut-text">
+          <strong>Withdraw</strong>
+          <small>Withdraw your earnings</small>
+        </div>
+      </a>
+    </section>
+    <button class="logout-main" id="mainLogout">
+      🚪 Logout from CASHORA
+    </button>
+  </div>
+  <!-- BOTTOM AD -->
+  <div id="accountBottomAd" class="account-ad-slot"></div>
+  <footer>
+    © 2026 CASHORA. Your Earning Partner.
+  </footer>
+</main>
+<!-- BOTTOM NAVIGATION - REFERRAL DESIGN -->
+<nav class="bottom-nav" aria-label="Bottom navigation">
+  <a href="dashboard.html">
+    <svg viewBox="0 0 24 24">
+      <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"></path>
+    </svg>
+    <span>Home</span>
+  </a>
+  <a href="tasks.html">
+    <svg viewBox="0 0 24 24">
+      <path d="M9 5h11M9 12h11M9 19h11"></path>
+      <path d="m3 5 1 1 2-2M3 12l1 1 2-2M3 19l1 1 2-2"></path>
+    </svg>
+    <span>My Tasks</span>
+  </a>
+  <a href="wallet.html">
+    <svg viewBox="0 0 24 24">
+      <rect x="2" y="5" width="20" height="15" rx="3"></rect>
+      <path d="M2 9h20M16 15h2"></path>
+    </svg>
+    <span>Wallet</span>
+  </a>
+  <a href="watch-ads.html">
+    <svg viewBox="0 0 24 24">
+      <path d="m9 6 10 6-10 6z"></path>
+      <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+    </svg>
+    <span>PTC</span>
+  </a>
+  <a href="account.html" class="active" aria-current="page">
+    <svg viewBox="0 0 24 24">
+      <circle cx="12" cy="8" r="4"></circle>
+      <path d="M4 21c0-4 3-7 8-7s8 3 8 7"></path>
+    </svg>
+    <span>Account</span>
+  </a>
+</nav>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+/* SUPABASE CONFIGURATION */
+const SUPABASE_URL = "https://zsitqabyplglcppvuetj.supabase.co";
+const SUPABASE_KEY =
+  "sb_publishable_NbGpP3kHSfLH9Yqjd_EgDw_mITmJJ_Z";
+const client = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+let currentUserId = "";
+let notificationChannel = null;
+/* ACCOUNT AD SLOTS */
+const ACCOUNT_AD_SLOTS = [
+  {name:"ACCOUNT-TOP",id:"accountTopAd"},
+  {name:"ACCOUNT-MAIN",id:"accountMainAd"},
+  {name:"ACCOUNT-BOTTOM",id:"accountBottomAd"}
+];
+/* RENDER AD CODE */
+function renderAccountAdCode(adCode,target){
+  if(!target || !adCode)return;
+  target.innerHTML = "";
+  const temp = document.createElement("div");
+  temp.innerHTML = adCode;
+  Array.from(temp.childNodes).forEach(node=>{
+    if(node.nodeName === "SCRIPT"){
+      const script = document.createElement("script");
+      Array.from(node.attributes).forEach(attr=>{
+        script.setAttribute(attr.name,attr.value);
+      });
+      script.textContent = node.textContent;
+      target.appendChild(script);
+    }else{
+      target.appendChild(node.cloneNode(true));
+    }
+  });
+}
+/* LOAD ACCOUNT ADS */
+async function loadAccountAds(){
+  ACCOUNT_AD_SLOTS.forEach(slot=>{
+    const element = document.getElementById(slot.id);
+    if(element){
+      element.innerHTML = "";
+      element.classList.remove("show");
+    }
+  });
+  try{
+    const {data,error} = await client
+      .from("ad_slots")
+      .select("slot_name,ad_code,enabled")
+      .in("slot_name",ACCOUNT_AD_SLOTS.map(slot=>slot.name))
+      .eq("enabled",true);
+    if(error)throw error;
+    (data || []).forEach(ad=>{
+      const slot = ACCOUNT_AD_SLOTS.find(
+        item=>item.name === ad.slot_name
+      );
+      const target = slot
+        ? document.getElementById(slot.id)
+        : null;
+      if(!target || !ad.ad_code)return;
+      renderAccountAdCode(ad.ad_code,target);
+      target.classList.add("show");
+    });
+  }catch(error){
+    console.error("Account ads loading error:",error);
+  }
+}
+/* LOGO FIX */
+(function fixCashoraLogos(){
+  const logoFiles = [
+    "./logo.PNG",
+    "./logo.png",
+    "./Logo.PNG",
+    "./Logo.png",
+    "./LOGO.PNG",
+    "./logo.jpg",
+    "./logo.jpeg"
+  ];
+  document.querySelectorAll(".cashora-logo").forEach(img=>{
+    let attempt = 0;
+    img.onerror = function(){
+      attempt++;
+      if(attempt < logoFiles.length){
+        this.src = logoFiles[attempt];
+      }else{
+        this.onerror = null;
+        console.error("CASHORA logo file was not found. Check the logo filename.");
+      }
+    };
+    img.src = logoFiles[0];
+  });
+})();
+/* HEADER SIDEBAR MENU */
+function toggleMenu(){
+  const isOpen = !document.body.classList.contains("menu-open");
+  if(isOpen){
+    document.body.classList.add("menu-open");
+  }else{
+    closeMenu();
+  }
+  const toggle = document.getElementById("menuToggle");
+  if(toggle){
+    toggle.classList.toggle("open",isOpen);
+    toggle.setAttribute("aria-expanded",String(isOpen));
+    toggle.setAttribute("aria-label",isOpen?"Close Menu":"Open Menu");
+  }
+}
+function closeMenu(){
+  document.body.classList.remove("menu-open");
+  const toggle = document.getElementById("menuToggle");
+  if(toggle){
+    toggle.classList.remove("open");
+    toggle.setAttribute("aria-expanded","false");
+    toggle.setAttribute("aria-label","Open Menu");
+  }
+}
+document.addEventListener("keydown",event=>{
+  if(event.key==="Escape")closeMenu();
+});
+document.querySelectorAll(".sidebar .menu-link[href]").forEach(link=>{
+  link.addEventListener("click",closeMenu);
+});
+/* TOAST */
+function showToast(message){
+  const toast = document.getElementById("toast");
+  toast.textContent = message;
+  toast.style.display = "block";
+  setTimeout(()=>{
+    toast.style.display = "none";
+  },2500);
+}
+/* SAFE TEXT OUTPUT */
+function setText(id,value){
+  document.getElementById(id).textContent = value || "-";
+}
+/* NOTIFICATION COUNT */
+async function loadNotificationCount(){
+  if(!currentUserId)return;
+
+  const {count,error}=await client
+    .from("notifications")
+    .select("id",{count:"exact",head:true})
+    .eq("user_id",currentUserId)
+    .eq("is_read",false);
+
+  if(error){
+    console.warn("Notification count unavailable:",error);
+    return;
+  }
+
+  const dot=document.getElementById("notificationDot");
+
+  if(dot){
+    dot.classList.toggle("show",Number(count)>0);
+  }
+}
+/* NOTIFICATION REALTIME */
+function setupNotificationRealtime(){
+  if(!currentUserId)return;
+
+  if(notificationChannel){
+    client.removeChannel(notificationChannel);
+    notificationChannel=null;
+  }
+
+  notificationChannel=client
+    .channel("cashora-account-notifications-"+currentUserId)
+    .on("postgres_changes",{
+      event:"*",
+      schema:"public",
+      table:"notifications",
+      filter:"user_id=eq."+currentUserId
+    },()=>{
+      loadNotificationCount();
+    })
+    .subscribe(status=>{
+      if(status==="CHANNEL_ERROR"){
+        console.warn("Account notification realtime subscription failed.");
+      }
+    });
+}
+/* LOAD ACCOUNT */
+async function loadAccount(){
+  const loading = document.getElementById("loading");
+  const errorBox = document.getElementById("errorMessage");
+  const content = document.getElementById("accountContent");
+  try{
+    const {data:sessionData,error:sessionError} =
+      await client.auth.getSession();
+    if(sessionError)throw sessionError;
+    const user = sessionData.session?.user;
+    if(!user){
+      window.location.href = "index.html";
+      return;
+    }
+    currentUserId = user.id;
+
+    await loadNotificationCount();
+    setupNotificationRealtime();
+
+    let profile = null;
+    const {data:profileData,error:profileError} =
+      await client
+        .from("profiles")
+        .select("username, avatar_url")
+        .eq("id",user.id)
+        .maybeSingle();
+    if(profileError){
+      console.error("Profile loading error:",profileError);
+    }else{
+      profile = profileData;
+    }
+    const username =
+      profile?.username ||
+      user.user_metadata?.username ||
+      user.email?.split("@")[0] ||
+      "User";
+    const email = user.email || "-";
+    setText("profileUsername",username);
+    setText("profileEmail",email);
+    setText("detailUsername",username);
+    setText("detailEmail",email);
+    setText("detailId",user.id);
+    const createdDate = user.created_at
+      ? new Date(user.created_at).toLocaleDateString("en-US",{
+          year:"numeric",
+          month:"long",
+          day:"numeric"
+        })
+      : "-";
+    setText("detailCreated",createdDate);
+    const avatar = document.getElementById("avatar");
+    if(profile?.avatar_url){
+      const img = document.createElement("img");
+      img.src = profile.avatar_url;
+      img.alt = "Profile picture";
+      img.onerror = ()=>{
+        avatar.textContent = username.charAt(0).toUpperCase();
+      };
+      avatar.textContent = "";
+      avatar.appendChild(img);
+    }else{
+      avatar.textContent = username.charAt(0).toUpperCase();
+    }
+    loading.style.display = "none";
+    content.style.display = "block";
+  }catch(error){
+    console.error("Account error:",error);
+    loading.style.display = "none";
+    errorBox.style.display = "block";
+    errorBox.textContent =
+      "Unable to load account information. Please refresh and try again.";
+  }
+}
+/* COPY ACCOUNT ID */
+document.getElementById("copyIdBtn").addEventListener("click",async()=>{
+  if(!currentUserId)return;
+  try{
+    await navigator.clipboard.writeText(currentUserId);
+    showToast("Account ID copied successfully!");
+  }catch(error){
+    const textArea = document.createElement("textarea");
+    textArea.value = currentUserId;
+    document.body.appendChild(textArea);
+    textArea.select();
+    try{
+      document.execCommand("copy");
+      showToast("Account ID copied!");
+    }catch(copyError){
+      showToast("Unable to copy ID.");
+    }
+    textArea.remove();
+  }
+});
+/* LOGOUT */
+async function logout(){
+  const confirmed = confirm("Are you sure you want to logout?");
+  if(!confirmed)return;
+
+  if(notificationChannel){
+    await client.removeChannel(notificationChannel);
+    notificationChannel=null;
+  }
+
+  const {error} = await client.auth.signOut();
+  if(error){
+    console.error("Logout error:",error);
+    showToast("Logout failed. Please try again.");
+    return;
+  }
+  window.location.href = "index.html";
+}
+document.getElementById("mainLogout").addEventListener("click",logout);
+/* START */
+loadAccount();
+loadAccountAds();
+</script>
+</body>
+</html>
