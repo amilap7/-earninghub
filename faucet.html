@@ -1,0 +1,907 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>CASHORA - Faucet</title>
+<meta name="description" content="Claim free CASHORA tokens every five minutes.">
+<meta name="theme-color" content="#080506">
+<link rel="canonical" href="https://earninghub.pages.dev/faucet.html">
+<link rel="icon" href="./logo.PNG">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root{
+--bg:#080506;--panel:#14090b;--panel2:#1d0c0f;
+--red:#ed1c24;--red2:#ff454d;--redTint:rgba(237,28,36,.13);
+--text:#fff;--muted:#b8a7a9;--border:rgba(255,55,65,.2);
+--green:#38d996;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+font-family:Arial,Helvetica,sans-serif;color:var(--text);
+min-height:100vh;padding-bottom:90px;
+background:
+radial-gradient(ellipse at 50% -12%,rgba(190,15,25,.25),transparent 55%),
+radial-gradient(ellipse at 100% 45%,rgba(100,0,12,.10),transparent 45%),var(--bg);
+}
+body.menu-open{overflow:hidden}
+button,a{-webkit-tap-highlight-color:transparent}
+a{color:inherit;text-decoration:none}
+button{cursor:pointer}
+.container{width:min(1160px,100%);margin:auto;padding:0 16px}
+
+/* TOP NAVIGATION */
+.topbar{
+position:sticky;top:0;z-index:100;
+background:rgba(8,4,5,.96);backdrop-filter:blur(16px);
+border-bottom:1px solid var(--border);
+box-shadow:0 5px 25px rgba(0,0,0,.25)
+}
+.topbar-inner{
+min-height:96px;display:flex;align-items:center;
+justify-content:space-between;gap:12px
+}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand img{
+width:76px;height:76px;object-fit:contain;
+filter:drop-shadow(0 0 14px rgba(237,28,36,.28))
+}
+.brand-name{font-size:25px;font-weight:900;letter-spacing:1px;white-space:nowrap}
+.brand-name .cash{color:#fff}.brand-name .ora{color:#ed1c24}
+.header-actions{display:flex;align-items:center;gap:10px}
+
+.notification-link{
+width:45px;height:45px;position:relative;
+display:grid;place-items:center;
+border:1px solid rgba(255,255,255,.35);
+border-radius:13px;
+background:linear-gradient(145deg,#292929,#111111);
+color:#ffffff;transition:.2s
+}
+.notification-link:hover{
+border-color:#ffffff;
+box-shadow:0 0 20px rgba(255,255,255,.2)
+}
+.notification-link svg{
+width:23px;height:23px;fill:none;stroke:currentColor;
+stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round
+}
+.notification-dot{
+position:absolute;top:8px;right:8px;
+width:8px;height:8px;border-radius:50%;
+background:#ff454b;border:1px solid #080506;
+display:none;box-shadow:0 0 8px #ff454b
+}
+.notification-dot.show{display:block}
+
+.menu-toggle{
+width:45px;height:45px;border:1px solid rgba(255,55,65,.4);
+border-radius:13px;background:linear-gradient(145deg,#291014,#110709);
+display:flex;flex-direction:column;justify-content:center;
+align-items:center;gap:5px;
+box-shadow:0 0 18px rgba(237,28,36,.12);transition:.2s
+}
+.menu-toggle span{
+width:21px;height:2px;background:#ff454b;
+border-radius:5px;transition:.25s
+}
+.menu-toggle:hover{border-color:#ff454b;box-shadow:0 0 20px rgba(237,28,36,.25)}
+.menu-toggle.open span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.menu-toggle.open span:nth-child(2){opacity:0}
+.menu-toggle.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+
+/* SIDEBAR */
+.sidebar-overlay{
+position:fixed;inset:0;background:rgba(0,0,0,.7);
+z-index:2000;opacity:0;visibility:hidden;transition:.25s
+}
+.sidebar{
+position:fixed;top:0;left:0;width:285px;max-width:82%;
+height:100dvh;overflow-y:auto;
+background:linear-gradient(160deg,#1b0b11,#090909 75%);
+border-right:1px solid #4a1725;
+z-index:2001;transform:translateX(-105%);
+transition:transform .3s ease;padding:18px 15px 25px;
+}
+body.menu-open .sidebar{transform:translateX(0)}
+body.menu-open .sidebar-overlay{opacity:1;visibility:visible}
+.sidebar-head{
+display:flex;align-items:center;justify-content:space-between;
+padding-bottom:17px;border-bottom:1px solid var(--border);
+}
+.sidebar-brand{display:flex;align-items:center;min-width:0}
+.sidebar-brand img{
+width:145px;height:65px;object-fit:contain;
+object-position:left center;
+filter:drop-shadow(0 0 12px rgba(237,28,36,.25));
+}
+.close-menu{
+width:38px;height:38px;flex-shrink:0;
+border:1px solid var(--border);border-radius:10px;
+color:#fff;background:var(--panel2);font-size:24px;
+}
+.menu-group{margin-top:22px}
+.menu-label{
+font-size:11px;font-weight:800;letter-spacing:1.2px;
+color:#e36a72;margin:0 0 9px 10px;
+}
+.sidebar .menu-link{
+width:100%;display:flex;align-items:center;gap:12px;
+min-height:48px;padding:10px 12px;border-radius:11px;
+color:#e8dfe0;font-size:14px;font-weight:600;
+margin-bottom:5px;border-left:3px solid transparent;
+background:transparent;text-align:left;transition:.2s;
+}
+.sidebar .menu-link svg{
+width:19px;height:19px;stroke:#c7b9bb;fill:none;
+stroke-width:1.8;flex-shrink:0;
+}
+.sidebar .menu-link:hover,.sidebar .menu-link.active{
+background:var(--redTint);border-left-color:var(--red);color:#fff;
+}
+.sidebar .menu-link:hover svg,.sidebar .menu-link.active svg{stroke:var(--red2)}
+.sidebar-actions{margin-top:22px}
+.sidebar .menu-link.logout{
+width:100%;display:flex;align-items:center;gap:12px;
+min-height:48px;padding:10px 12px;
+border:1px solid rgba(237,28,36,.25);border-radius:11px;
+background:rgba(237,28,36,.1);color:#ff777d;
+font-size:14px;font-weight:bold;cursor:pointer;
+}
+.sidebar .menu-link.logout svg{
+width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;
+}
+
+/* PAGE */
+.page{max-width:850px;margin:auto;padding:25px 15px}
+.heading{margin-bottom:20px}
+.heading small{color:var(--red2);font-weight:bold;letter-spacing:1px}
+.heading h1{font-size:clamp(24px,4vw,30px);margin-top:8px}
+.heading p{font-size:13px;color:var(--muted);line-height:1.6;margin-top:8px}
+
+/* BALANCE CARD */
+.balance{
+margin-top:22px;padding:22px;border-radius:18px;
+background:
+radial-gradient(circle at 100% 0,rgba(53,214,160,.2),transparent 45%),
+linear-gradient(135deg,#12382f,#10221f);
+border:1px solid rgba(53,214,160,.4);
+box-shadow:0 10px 28px rgba(53,214,160,.08),inset 0 1px rgba(255,255,255,.06);
+}
+.balance small{color:#b9ead9;font-size:13px}
+.balance h2{font-size:30px;margin-top:9px;color:#55e4b2}
+
+/* FAUCET CARD */
+.faucet-card{
+margin-top:18px;padding:28px 22px;text-align:center;
+border:1px solid rgba(91,156,230,.38);border-radius:20px;
+background:
+radial-gradient(circle at 50% 0,rgba(91,141,239,.2),transparent 55%),
+linear-gradient(145deg,#192b43,#101827);
+box-shadow:inset 0 1px rgba(255,255,255,.06),0 10px 28px rgba(0,0,0,.25);
+}
+.coin{
+width:82px;height:82px;margin:0 auto 15px;
+display:grid;place-items:center;border-radius:23px;
+font-size:46px;
+background:rgba(91,141,239,.17);
+border:1px solid rgba(91,141,239,.4);
+box-shadow:0 6px 20px rgba(91,141,239,.12);
+}
+.faucet-card h2{font-size:23px;color:#f1f5ff}
+.reward{
+font-size:39px;font-weight:900;color:#75b6ff;
+margin:16px 0;
+text-shadow:0 0 18px rgba(91,156,230,.25)
+}
+.reward small{font-size:15px;color:#d5e7ff}
+.claim-btn{
+width:100%;max-width:330px;padding:16px;margin-top:18px;
+border:1px solid rgba(255,255,255,.15);border-radius:12px;
+background:linear-gradient(135deg,#2877d5,#559df5);
+color:#fff;font-size:16px;font-weight:900;cursor:pointer;
+box-shadow:0 6px 18px rgba(47,126,220,.2);
+transition:.2s
+}
+.claim-btn:hover:not(:disabled){
+transform:translateY(-2px);
+box-shadow:0 9px 24px rgba(47,126,220,.3)
+}
+.claim-btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.timer{font-size:19px;font-weight:bold;color:#91c5ff;margin-top:15px}
+.message{font-size:13px;line-height:1.6;margin-top:15px;min-height:20px}
+.message.success{color:var(--green)}
+.message.error{color:#ff777d}
+
+/* STAT CARDS */
+.stats{
+display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+gap:12px;margin-top:18px
+}
+.stat{
+position:relative;overflow:hidden;
+padding:19px 12px;text-align:center;
+border:1px solid var(--stat-border);
+background:linear-gradient(145deg,var(--stat-bg1),var(--stat-bg2));
+border-radius:15px;
+box-shadow:inset 0 1px rgba(255,255,255,.05),0 7px 18px rgba(0,0,0,.18);
+transition:.2s
+}
+.stat:hover{transform:translateY(-3px);border-color:var(--stat-color)}
+.stat small{color:var(--stat-muted);font-size:12px}
+.stat strong{
+display:block;font-size:23px;margin-top:9px;
+color:var(--stat-color);overflow-wrap:anywhere
+}
+.stat:nth-child(1){
+--stat-color:#68adff;--stat-muted:#c7dcf8;
+--stat-border:rgba(104,173,255,.38);
+--stat-bg1:#172e4a;--stat-bg2:#101b2b;
+}
+.stat:nth-child(2){
+--stat-color:#55dfaa;--stat-muted:#bdebd9;
+--stat-border:rgba(85,223,170,.38);
+--stat-bg1:#153a30;--stat-bg2:#10241f;
+}
+.stat:nth-child(3){
+--stat-color:#c2a0ff;--stat-muted:#ded0ff;
+--stat-border:rgba(194,160,255,.38);
+--stat-bg1:#302344;--stat-bg2:#1b1529;
+}
+.stat:nth-child(4){
+--stat-color:#ffc96b;--stat-muted:#f5dfb8;
+--stat-border:rgba(255,201,107,.38);
+--stat-bg1:#42321d;--stat-bg2:#241c12;
+}
+
+/* INFO CARD */
+.info{
+margin-top:18px;padding:19px;
+border:1px solid rgba(83,197,220,.35);
+border-radius:15px;
+background:linear-gradient(145deg,#153541,#102027);
+box-shadow:0 7px 18px rgba(0,0,0,.17)
+}
+.info h3{font-size:15px;margin-bottom:10px;color:#8de3f2}
+.info p{font-size:12px;color:#c1dce2;line-height:2}
+
+/* LOGIN */
+.login-box{
+text-align:center;padding:30px;
+background:linear-gradient(145deg,#192336,#101522);
+border:1px solid rgba(91,156,230,.35);
+border-radius:17px
+}
+.login-box a{
+display:inline-block;margin-top:15px;padding:12px 25px;
+background:linear-gradient(135deg,#2877d5,#559df5);
+border-radius:9px;font-weight:bold
+}
+
+/* AD SLOTS */
+.ad-slot{
+width:100%;
+margin:18px auto;
+text-align:center;
+overflow:hidden;
+}
+.ad-slot:empty{display:none}
+.ad-slot iframe{max-width:100%}
+
+/* FOOTER */
+.footer{
+text-align:center;color:var(--muted);
+font-size:11px;padding:25px 10px 25px;line-height:1.8
+}
+
+/* BOTTOM NAV */
+.bottom-nav{
+position:fixed;left:0;right:0;bottom:0;z-index:900;
+display:flex;justify-content:space-around;align-items:center;
+min-height:68px;padding:7px 5px calc(7px + env(safe-area-inset-bottom));
+background:rgba(10,5,7,.97);backdrop-filter:blur(14px);
+border-top:1px solid var(--border);
+}
+.bottom-nav a{
+display:flex;flex-direction:column;align-items:center;
+justify-content:center;gap:5px;min-width:55px;
+color:#958588;font-size:10px;font-weight:700;
+}
+.bottom-nav svg{
+width:21px;height:21px;stroke:currentColor;
+fill:none;stroke-width:1.8
+}
+.bottom-nav a:hover,.bottom-nav a.active{color:var(--red2)}
+
+@media(max-width:560px){
+.container{padding:0 12px}
+.topbar-inner{min-height:85px}
+.brand img{width:68px;height:68px}
+.brand-name{font-size:22px}
+.menu-toggle,.notification-link{width:41px;height:41px}
+.page{padding-top:18px}
+.heading h1{font-size:23px}
+.faucet-card{padding:23px 15px;border-radius:16px}
+.faucet-card h2{font-size:20px}
+.reward{font-size:35px}
+.stats{gap:10px}
+.stat{padding:16px 9px;border-radius:13px}
+.stat strong{font-size:21px}
+.header-actions{gap:8px}
+.bottom-nav a{min-width:48px}
+}
+@media(max-width:380px){
+.brand img{width:55px;height:55px}
+.brand-name{font-size:19px}
+}
+</style>
+</head>
+
+<body>
+
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeMenu()" aria-hidden="true"></div>
+
+<aside class="sidebar" id="sidebar" aria-label="Dashboard menu">
+<div class="sidebar-head">
+<a class="sidebar-brand" href="dashboard.html" onclick="closeMenu()">
+<img src="./logo.PNG" alt="CASHORA">
+</a>
+<button class="close-menu" type="button" onclick="closeMenu()" aria-label="Close Menu">×</button>
+</div>
+
+<div class="menu-group">
+<p class="menu-label">ACCOUNT</p>
+<a class="menu-link" href="account.html">
+<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 3-7 8-7s8 3 8 7"></path></svg>
+<span>My Account</span>
+</a>
+<a class="menu-link" href="settings.html">
+<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19 13.5a7 7 0 0 0 0-3l2-1.5-2-3.5-2.4 1a8 8 0 0 0-2.6-1.5L13.5 3h-4L9 5a8 8 0 0 0-2.6 1.5L4 5.5 2 9l2 1.5a7 7 0 0 0 0 3L2 15l2 3.5 2.4-1A8 8 0 0 0 9 19l.5 2h4l.5-2a8 8 0 0 0 2.6-1.5l2.4 1 2-3.5z"></path></svg>
+<span>Settings</span>
+</a>
+</div>
+
+<div class="menu-group">
+<p class="menu-label">EARN MONEY</p>
+<a class="menu-link" href="tasks.html">
+<svg viewBox="0 0 24 24"><path d="M9 5h11M9 12h11M9 19h11"></path><path d="m3 5 1 1 2-2M3 12l1 1 2-2M3 19l1 1 2-2"></path></svg>
+<span>My Task</span>
+</a>
+<a class="menu-link" href="watch-ads.html">
+<svg viewBox="0 0 24 24"><path d="m9 6 10 6-10 6z"></path><rect x="3" y="3" width="18" height="18" rx="3"></rect></svg>
+<span>PTC</span>
+</a>
+<a class="menu-link" href="campaigns.html">
+<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 9h10M7 13h7"></path></svg>
+<span>Campaign</span>
+</a>
+<a class="menu-link active" href="faucet.html">
+<svg viewBox="0 0 24 24">
+<path d="M12 3c-3 4-6 7-6 11a6 6 0 0 0 12 0c0-4-3-7-6-11z"></path>
+<path d="M9 15a3 3 0 0 0 3 3"></path>
+</svg>
+<span>Faucet</span>
+</a>
+</div>
+
+<div class="menu-group">
+<p class="menu-label">WALLET</p>
+<a class="menu-link" href="wallet.html">
+<svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="15" rx="3"></rect><path d="M2 9h20M16 15h2"></path></svg>
+<span>Wallet</span>
+</a>
+<a class="menu-link" href="withdraw.html">
+<svg viewBox="0 0 24 24"><path d="M12 3v18M5 10l7-7 7 7"></path></svg>
+<span>Withdraw</span>
+</a>
+</div>
+
+<div class="menu-group">
+<p class="menu-label">REWARDS & REFERRALS</p>
+<a class="menu-link" href="spin-win.html">
+<svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"></path><circle cx="12" cy="12" r="9"></circle></svg>
+<span>Spin Win</span>
+</a>
+<a class="menu-link" href="referral.html">
+<svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M20 8v6M23 11h-6"></path></svg>
+<span>Invited Friend</span>
+</a>
+<a class="menu-link" href="daily-coupon.html">
+<svg viewBox="0 0 24 24"><path d="M3 8h18v12H3z"></path><path d="M12 8v12M3 12h18M12 8c-5 0-5-6-2-6s2 6 2 6zm0 0c5 0 5-6 2-6s-2 6-2 6z"></path></svg>
+<span>Daily Coupon</span>
+</a>
+</div>
+
+<div class="menu-group">
+<p class="menu-label">ACTIVITY</p>
+<a class="menu-link" href="transactions.html">
+<svg viewBox="0 0 24 24"><path d="M4 4v6h6M20 20v-6h-6"></path><path d="M5 15a8 8 0 0 0 14 2M19 9A8 8 0 0 0 5 7"></path></svg>
+<span>Transaction History</span>
+</a>
+<a class="menu-link" href="notifications.html">
+<svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg>
+<span>Notifications</span>
+</a>
+</div>
+
+<div class="sidebar-actions">
+<button class="menu-link logout" type="button" onclick="logoutUser()">
+<svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3"></path><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"></path></svg>
+<span>Logout</span>
+</button>
+</div>
+</aside>
+
+<header class="topbar">
+<div class="container topbar-inner">
+<a class="brand" href="dashboard.html" aria-label="CASHORA Home">
+<img src="./logo.PNG" alt="CASHORA Logo">
+<span class="brand-name"><span class="cash">CASH</span><span class="ora">ORA</span></span>
+</a>
+<div class="header-actions">
+<a class="notification-link" href="notifications.html" aria-label="Notifications">
+<svg viewBox="0 0 24 24">
+<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path>
+<path d="M10 21h4"></path>
+</svg>
+<span class="notification-dot" id="notificationDot"></span>
+</a>
+<button class="menu-toggle" id="menuToggle" type="button"
+onclick="toggleMenu()" aria-label="Open Menu"
+aria-expanded="false" aria-controls="sidebar">
+<span></span><span></span><span></span>
+</button>
+</div>
+</div>
+</header>
+
+<main class="page">
+
+<!-- FAUCET TOP AD -->
+<div class="ad-slot" id="faucetTopAd"></div>
+
+<div class="heading">
+<small>CASHORA REWARDS</small>
+<h1>Free Faucet</h1>
+<p>Claim free tokens every 5 minutes and grow your CASHORA wallet.</p>
+</div>
+
+<div id="mainContent">
+<div class="balance">
+<small>Current Wallet Balance</small>
+<h2 id="balance">Loading...</h2>
+</div>
+
+<section class="faucet-card">
+<div class="coin">🪙</div>
+<h2>Claim Your Free Tokens</h2>
+<div class="reward">+2 <small>TOKENS</small></div>
+<p style="font-size:13px;color:#c4d7f0;line-height:1.6">
+Complete a claim and receive 2 Tokens directly in your CASHORA wallet.
+</p>
+
+<button class="claim-btn" id="claimButton" onclick="claimReward()" disabled>
+Loading Faucet...
+</button>
+
+<div class="timer" id="timer"></div>
+<div class="message" id="message"></div>
+</section>
+
+<!-- FAUCET MAIN AD -->
+<div class="ad-slot" id="faucetMainAd"></div>
+
+<div class="stats">
+<div class="stat">
+<small>Claims Today</small>
+<strong id="claimsToday">0 / 50</strong>
+</div>
+<div class="stat">
+<small>Remaining Claims</small>
+<strong id="remainingClaims">50</strong>
+</div>
+<div class="stat">
+<small>Earned Today</small>
+<strong id="earnedToday">0</strong>
+</div>
+<div class="stat">
+<small>Daily Maximum</small>
+<strong>100</strong>
+</div>
+</div>
+
+<div class="info">
+<h3>📌 Faucet Rules</h3>
+<p>
+• Each successful claim gives 2 Tokens.<br>
+• Wait 5 minutes between claims.<br>
+• Maximum 50 claims per day.<br>
+• Maximum daily reward is 100 Tokens.<br>
+• Daily limit resets at Sri Lanka midnight.<br>
+• Rewards are added directly to your CASHORA wallet.
+</p>
+</div>
+</div>
+
+<!-- FAUCET BOTTOM AD -->
+<div class="ad-slot" id="faucetBottomAd"></div>
+
+<footer class="footer">
+© 2026 CASHORA. All rights reserved.
+</footer>
+
+</main>
+
+<nav class="bottom-nav" aria-label="Bottom navigation">
+<a href="dashboard.html">
+<svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"></path></svg>
+<span>Home</span>
+</a>
+<a href="tasks.html">
+<svg viewBox="0 0 24 24"><path d="M9 5h11M9 12h11M9 19h11"></path><path d="m3 5 1 1 2-2M3 12l1 1 2-2M3 19l1 1 2-2"></path></svg>
+<span>My Tasks</span>
+</a>
+<a href="wallet.html">
+<svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="15" rx="3"></rect><path d="M2 9h20M16 15h2"></path></svg>
+<span>Wallet</span>
+</a>
+<a href="watch-ads.html">
+<svg viewBox="0 0 24 24"><path d="m9 6 10 6-10 6z"></path><rect x="3" y="3" width="18" height="18" rx="3"></rect></svg>
+<span>PTC</span>
+</a>
+<a href="account.html">
+<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 3-7 8-7s8 3 8 7"></path></svg>
+<span>Account</span>
+</a>
+</nav>
+
+<script>
+"use strict";
+
+const SUPABASE_URL = "https://zsitqabyplglcppvuetj.supabase.co";
+const SUPABASE_KEY = "sb_publishable_NbGpP3kHSfLH9Yqjd_EgDw_mITmJJ_Z";
+
+const client = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY,
+    {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}
+);
+
+let currentUser = null;
+let cooldownSeconds = 0;
+let timerInterval = null;
+let busy = false;
+let notificationChannel = null;
+
+/* SIDEBAR */
+function toggleMenu(){
+    const isOpen = !document.body.classList.contains("menu-open");
+
+    if(isOpen) document.body.classList.add("menu-open");
+    else closeMenu();
+
+    const toggle = document.getElementById("menuToggle");
+
+    if(toggle){
+        toggle.classList.toggle("open",isOpen);
+        toggle.setAttribute("aria-expanded",String(isOpen));
+        toggle.setAttribute("aria-label",isOpen?"Close Menu":"Open Menu");
+    }
+}
+
+function closeMenu(){
+    document.body.classList.remove("menu-open");
+
+    const toggle = document.getElementById("menuToggle");
+
+    if(toggle){
+        toggle.classList.remove("open");
+        toggle.setAttribute("aria-expanded","false");
+        toggle.setAttribute("aria-label","Open Menu");
+    }
+}
+
+document.addEventListener("keydown",e=>{
+    if(e.key === "Escape") closeMenu();
+});
+
+document.querySelectorAll(".sidebar .menu-link[href]").forEach(link=>{
+    link.addEventListener("click",closeMenu);
+});
+
+/* FAUCET ADS */
+async function loadFaucetAds(){
+    const slots = [
+        {name:"FAUCET-TOP", element:"faucetTopAd"},
+        {name:"FAUCET-MAIN", element:"faucetMainAd"},
+        {name:"FAUCET-BOTTOM", element:"faucetBottomAd"}
+    ];
+
+    for(const slot of slots){
+        const container = document.getElementById(slot.element);
+        if(!container) continue;
+
+        try{
+            const {data,error} = await client
+                .from("ad_slots")
+                .select("ad_code,enabled")
+                .eq("slot_name",slot.name)
+                .maybeSingle();
+
+            if(error){
+                console.warn("Faucet ad load error:",slot.name,error);
+                continue;
+            }
+
+            if(data && data.enabled && data.ad_code){
+                container.innerHTML = data.ad_code;
+            }else{
+                container.innerHTML = "";
+            }
+        }catch(error){
+            console.warn("Faucet ad unavailable:",slot.name,error);
+        }
+    }
+}
+
+/* NOTIFICATIONS */
+async function loadNotificationCount(){
+    if(!currentUser)return;
+
+    const {count,error} = await client
+        .from("notifications")
+        .select("id",{count:"exact",head:true})
+        .eq("user_id",currentUser.id)
+        .eq("is_read",false);
+
+    if(error){
+        console.warn("Notification count unavailable:",error);
+        return;
+    }
+
+    const dot = document.getElementById("notificationDot");
+
+    if(dot){
+        dot.classList.toggle("show",Number(count)>0);
+    }
+}
+
+function setupNotificationRealtime(){
+    if(notificationChannel)return;
+
+    notificationChannel = client
+        .channel("cashora-faucet-notifications")
+        .on("postgres_changes",{
+            event:"*",
+            schema:"public",
+            table:"notifications"
+        },payload=>{
+            const row = payload.new || payload.old;
+
+            if(row?.user_id === currentUser?.id){
+                loadNotificationCount();
+            }
+        })
+        .subscribe(status=>{
+            if(status === "CHANNEL_ERROR"){
+                console.warn("Notification realtime subscription failed.");
+            }
+        });
+}
+
+/* MESSAGES */
+function showMessage(text,type=""){
+    const el = document.getElementById("message");
+    if(!el)return;
+
+    el.textContent = text;
+    el.className = "message " + type;
+}
+
+function showLogin(){
+    document.getElementById("mainContent").innerHTML = `
+    <div class="login-box">
+        <h2>Login Required</h2>
+        <p style="color:#b8a7a9;font-size:13px;margin-top:10px">
+        Please login to use the CASHORA Faucet.
+        </p>
+        <a href="login.html">Login</a>
+    </div>`;
+}
+
+/* LOGOUT */
+async function logoutUser(){
+    closeMenu();
+
+    if(notificationChannel){
+        await client.removeChannel(notificationChannel);
+        notificationChannel = null;
+    }
+
+    const {error} = await client.auth.signOut();
+
+    if(error){
+        alert("Logout failed. Please try again.");
+        return;
+    }
+
+    location.href = "index.html";
+}
+
+/* TIMER */
+function startTimer(seconds){
+    cooldownSeconds = Math.max(0,Number(seconds)||0);
+
+    if(timerInterval) clearInterval(timerInterval);
+
+    updateTimer();
+
+    timerInterval = setInterval(()=>{
+        if(cooldownSeconds > 0){
+            cooldownSeconds--;
+            updateTimer();
+        }else{
+            clearInterval(timerInterval);
+            timerInterval = null;
+            loadStatus();
+        }
+    },1000);
+}
+
+function updateTimer(){
+    const button = document.getElementById("claimButton");
+    const timer = document.getElementById("timer");
+
+    if(!button || !timer)return;
+
+    if(cooldownSeconds > 0){
+        const mins = Math.floor(cooldownSeconds/60);
+        const secs = cooldownSeconds%60;
+
+        timer.textContent =
+            "Next claim in " +
+            String(mins).padStart(2,"0") + ":" +
+            String(secs).padStart(2,"0");
+
+        button.disabled = true;
+        button.textContent = "Please Wait";
+    }else{
+        timer.textContent = "";
+
+        if(!busy){
+            button.disabled = false;
+            button.textContent = "CLAIM 2 TOKENS";
+        }
+    }
+}
+
+/* LOAD FAUCET STATUS */
+async function loadStatus(){
+    if(!currentUser)return;
+
+    const button = document.getElementById("claimButton");
+
+    const {data,error} = await client.rpc("get_faucet_status");
+
+    if(error){
+        console.error(error);
+        button.disabled = true;
+        button.textContent = "Unable to Load Faucet";
+        showMessage("Could not load Faucet status. Please refresh.", "error");
+        return;
+    }
+
+    document.getElementById("balance").textContent =
+        Number(data.balance || 0).toFixed(2) + " Tokens";
+
+    document.getElementById("claimsToday").textContent =
+        Number(data.claims_today || 0) + " / 50";
+
+    document.getElementById("remainingClaims").textContent =
+        Number(data.remaining_claims || 0);
+
+    document.getElementById("earnedToday").textContent =
+        Number(data.tokens_today || 0) + " Tokens";
+
+    if(Number(data.remaining_claims) <= 0){
+        button.disabled = true;
+        button.textContent = "Daily Limit Reached";
+        document.getElementById("timer").textContent =
+            "Come back tomorrow!";
+        return;
+    }
+
+    startTimer(Number(data.cooldown_seconds || 0));
+
+    if(Number(data.cooldown_seconds || 0) === 0){
+        button.disabled = false;
+        button.textContent = "CLAIM 2 TOKENS";
+    }
+}
+
+/* CLAIM REWARD */
+async function claimReward(){
+    if(!currentUser || busy)return;
+
+    // Open Smart Link in a new tab when the user presses Claim.
+    window.open("https://uplcm.com/4/12490917", "_blank");
+
+    busy = true;
+
+    const button = document.getElementById("claimButton");
+    button.disabled = true;
+    button.textContent = "Claiming...";
+
+    showMessage("Processing your claim...");
+
+    const {data,error} = await client.rpc("claim_faucet");
+
+    busy = false;
+
+    if(error){
+        console.error("Faucet claim error:",error);
+
+        showMessage(
+            error.message || "Claim failed. Please try again.",
+            "error"
+        );
+
+        await loadStatus();
+        return;
+    }
+
+    showMessage(
+        "Success! 2 Tokens added to your CASHORA wallet.",
+        "success"
+    );
+
+    await loadStatus();
+}
+
+/* INITIALIZATION */
+async function initialize(){
+    const {data,error} = await client.auth.getUser();
+
+    if(error || !data?.user){
+        showLogin();
+        return;
+    }
+
+    currentUser = data.user;
+
+    await Promise.all([
+        loadStatus(),
+        loadNotificationCount(),
+        loadFaucetAds()
+    ]);
+
+    setupNotificationRealtime();
+}
+
+/* AUTH STATE */
+client.auth.onAuthStateChange((event,session)=>{
+    if(event === "SIGNED_OUT"){
+        if(notificationChannel){
+            client.removeChannel(notificationChannel);
+            notificationChannel = null;
+        }
+
+        showLogin();
+        return;
+    }
+
+    if(session?.user){
+        currentUser = session.user;
+        loadNotificationCount();
+        setupNotificationRealtime();
+    }
+});
+
+initialize();
+</script>
+
+</body>
+</html>
