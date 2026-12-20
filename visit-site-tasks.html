@@ -1,0 +1,822 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CASHORA - Website Visit Tasks</title>
+<meta name="description" content="CASHORA Website Visit Tasks">
+<meta name="theme-color" content="#080506">
+<link rel="icon" href="./logo.PNG">
+
+<style>
+:root{
+--bg:#080506;--panel:#14090b;--panel2:#1d0c0f;
+--red:#ed1c24;--red2:#ff454d;--redTint:rgba(237,28,36,.13);
+--text:#fff;--muted:#b8a7a9;--border:rgba(255,55,65,.2);
+--green:#38d996;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+font-family:Arial,Helvetica,sans-serif;color:var(--text);
+min-height:100vh;padding-bottom:90px;
+background:
+radial-gradient(ellipse at 50% -12%,rgba(190,15,25,.25),transparent 55%),
+radial-gradient(ellipse at 100% 45%,rgba(100,0,12,.10),transparent 45%),var(--bg);
+}
+body.menu-open{overflow:hidden}
+button,input,select{font:inherit}
+button,a{-webkit-tap-highlight-color:transparent}
+a{color:inherit;text-decoration:none}
+button{cursor:pointer}
+.container{width:min(1160px,100%);margin:auto;padding:0 16px}
+
+/* HEADER */
+.topbar{
+position:sticky;top:0;z-index:100;
+background:rgba(8,4,5,.96);backdrop-filter:blur(16px);
+border-bottom:1px solid var(--border);
+box-shadow:0 5px 25px rgba(0,0,0,.25)
+}
+.topbar-inner{
+min-height:96px;display:flex;align-items:center;
+justify-content:space-between;gap:12px
+}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand img{
+width:76px;height:76px;object-fit:contain;
+filter:drop-shadow(0 0 14px rgba(237,28,36,.28))
+}
+.brand-name{font-size:25px;font-weight:900;letter-spacing:1px;white-space:nowrap}
+.brand-name .cash{color:#fff}.brand-name .ora{color:#ed1c24}
+.header-actions{display:flex;align-items:center;gap:10px}
+.notification-link{
+width:45px;height:45px;position:relative;
+display:grid;place-items:center;
+border:1px solid rgba(255,255,255,.35);
+border-radius:13px;background:linear-gradient(145deg,#292929,#111);
+color:#fff;transition:.2s
+}
+.notification-link:hover{border-color:#fff;box-shadow:0 0 20px rgba(255,255,255,.2)}
+.notification-link svg{
+width:23px;height:23px;fill:none;stroke:currentColor;
+stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round
+}
+.notification-dot{
+position:absolute;top:8px;right:8px;width:8px;height:8px;
+border-radius:50%;background:#ff454b;border:1px solid #080506;
+display:none;box-shadow:0 0 8px #ff454b
+}
+.notification-dot.show{display:block}
+.menu-toggle{
+width:45px;height:45px;border:1px solid rgba(255,55,65,.4);
+border-radius:13px;background:linear-gradient(145deg,#291014,#110709);
+display:flex;flex-direction:column;justify-content:center;
+align-items:center;gap:5px;box-shadow:0 0 18px rgba(237,28,36,.12);transition:.2s
+}
+.menu-toggle span{width:21px;height:2px;background:#ff454b;border-radius:5px;transition:.25s}
+.menu-toggle:hover{border-color:#ff454b;box-shadow:0 0 20px rgba(237,28,36,.25)}
+.menu-toggle.open span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.menu-toggle.open span:nth-child(2){opacity:0}
+.menu-toggle.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+
+/* SIDEBAR */
+.sidebar-overlay{
+position:fixed;inset:0;background:rgba(0,0,0,.7);
+z-index:2000;opacity:0;visibility:hidden;transition:.25s
+}
+.sidebar{
+position:fixed;top:0;left:0;width:285px;max-width:82%;
+height:100dvh;overflow-y:auto;background:linear-gradient(160deg,#1b0b11,#090909 75%);
+border-right:1px solid #4a1725;z-index:2001;
+transform:translateX(-105%);transition:transform .3s ease;padding:18px 15px 25px
+}
+body.menu-open .sidebar{transform:translateX(0)}
+body.menu-open .sidebar-overlay{opacity:1;visibility:visible}
+.sidebar-head{
+display:flex;align-items:center;justify-content:space-between;
+padding-bottom:17px;border-bottom:1px solid var(--border)
+}
+.sidebar-brand{display:flex;align-items:center;min-width:0}
+.sidebar-brand img{
+width:145px;height:65px;object-fit:contain;object-position:left center;
+filter:drop-shadow(0 0 12px rgba(237,28,36,.25))
+}
+.close-menu{
+width:38px;height:38px;flex-shrink:0;border:1px solid var(--border);
+border-radius:10px;color:#fff;background:var(--panel2);font-size:24px
+}
+.menu-group{margin-top:22px}
+.menu-label{font-size:11px;font-weight:800;letter-spacing:1.2px;color:#e36a72;margin:0 0 9px 10px}
+.sidebar .menu-link{
+width:100%;display:flex;align-items:center;gap:12px;min-height:48px;
+padding:10px 12px;border-radius:11px;color:#e8dfe0;font-size:14px;
+font-weight:600;margin-bottom:5px;border-left:3px solid transparent;
+background:transparent;text-align:left;transition:.2s
+}
+.sidebar .menu-link svg{
+width:19px;height:19px;stroke:#c7b9bb;fill:none;
+stroke-width:1.8;flex-shrink:0
+}
+.sidebar .menu-link:hover,.sidebar .menu-link.active{
+background:var(--redTint);border-left-color:var(--red);color:#fff
+}
+.sidebar .menu-link:hover svg,.sidebar .menu-link.active svg{stroke:var(--red2)}
+.sidebar-actions{margin-top:22px}
+.sidebar .menu-link.logout{
+width:100%;display:flex;align-items:center;gap:12px;min-height:48px;
+padding:10px 12px;border:1px solid rgba(237,28,36,.25);
+border-radius:11px;background:rgba(237,28,36,.1);color:#ff777d;
+font-size:14px;font-weight:bold;cursor:pointer
+}
+.sidebar .menu-link.logout svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8}
+.admin-only{display:none!important}
+.admin-only.show{display:block!important}
+
+/* PAGE */
+.page{padding-top:24px}
+.welcome{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:20px}
+.welcome h1{font-size:clamp(22px,4vw,30px);margin-bottom:7px}
+.welcome p{color:var(--muted);font-size:13px}
+.member-badge{
+display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(237,28,36,.4);
+background:var(--redTint);color:#ff858a;border-radius:20px;
+padding:8px 11px;font-size:11px;font-weight:bold;white-space:nowrap
+}
+.subtitle{color:var(--muted);font-size:13px;line-height:1.6;margin-bottom:20px}
+
+/* CAMPAIGN CARDS */
+.card{
+background:linear-gradient(145deg,#17263a,#101827);
+border:1px solid rgba(91,156,230,.35);border-radius:17px;
+padding:18px;margin-bottom:14px;
+box-shadow:inset 0 1px rgba(255,255,255,.06),0 8px 24px rgba(0,0,0,.25);
+transition:transform .2s,border-color .2s,box-shadow .2s
+}
+.card h2{font-size:18px;margin-bottom:8px}
+.card:hover{border-color:rgba(91,156,230,.75);box-shadow:0 10px 28px rgba(47,126,220,.13)}
+.description{color:#cbd8e9;font-size:13px;line-height:1.65;white-space:pre-wrap;margin:8px 0 14px}
+.campaign-image{
+display:block;width:100%;max-height:260px;object-fit:cover;
+border-radius:12px;margin:12px 0;border:1px solid rgba(255,255,255,.12);
+background:#101827
+}
+.reward-line{display:flex;gap:10px;flex-wrap:wrap;color:#a9c8ff;font-weight:bold;font-size:12px;margin:12px 0}
+.reward-line span{background:rgba(91,141,239,.14);border:1px solid rgba(91,141,239,.25);padding:7px 9px;border-radius:8px}
+.campaign-url{
+color:#8bc5ff;font-size:12px;overflow-wrap:anywhere;
+background:rgba(79,156,255,.08);border:1px solid rgba(79,156,255,.18);
+border-radius:9px;padding:10px;margin:10px 0;display:block
+}
+.campaign-url a{color:#8bc5ff;text-decoration:underline}
+.btn{
+display:block;width:100%;border:0;border-radius:11px;padding:14px;
+background:linear-gradient(135deg,#2467c7,#398df2);color:white;
+font-size:14px;font-weight:800;cursor:pointer;margin-top:12px;
+box-shadow:0 4px 14px rgba(57,141,242,.2);transition:.2s
+}
+.btn:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn.secondary{background:linear-gradient(135deg,#176b53,#22a879);box-shadow:0 4px 14px rgba(34,168,121,.18)}
+.status{font-size:13px;color:#c5d2e4;line-height:1.6;margin-top:12px}
+.timer{font-size:45px;font-weight:900;color:#65d6b0;text-align:center;margin:16px;text-shadow:0 0 18px rgba(53,214,160,.2)}
+.progress{height:9px;background:#26384a;border-radius:20px;overflow:hidden}
+.progress-fill{height:100%;width:0;background:linear-gradient(90deg,#2878d6,#35d6a0);transition:width .3s}
+.message{display:none;padding:12px;border-radius:10px;margin-top:12px;font-size:13px;line-height:1.6}
+.message.info{display:block;background:#172b43;color:#b9d7ff}
+.message.error{display:block;background:#301313;color:#ff9292}
+.message.success{display:block;background:#10271c;color:#6df0a9}
+.empty{text-align:center;color:var(--muted);padding:28px 10px}
+.hidden{display:none!important}
+.instructions{padding-left:20px;color:#cbd8e9;font-size:13px;line-height:1.8}
+
+/* BOTTOM NAVIGATION */
+.bottom-nav{
+position:fixed;left:0;right:0;bottom:0;z-index:900;
+display:flex;justify-content:space-around;align-items:center;
+min-height:68px;padding:7px 5px calc(7px + env(safe-area-inset-bottom));
+background:rgba(10,5,7,.97);backdrop-filter:blur(14px);
+border-top:1px solid var(--border)
+}
+.bottom-nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:55px;color:#958588;font-size:10px;font-weight:700}
+.bottom-nav svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8}
+.bottom-nav a:hover,.bottom-nav a.active{color:var(--red2)}
+.footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 10px 25px;line-height:1.8}
+
+@media(max-width:850px){.container{padding-left:14px;padding-right:14px}}
+@media(max-width:560px){
+.container{padding:0 12px}.topbar-inner{min-height:85px}
+.brand img{width:68px;height:68px}.brand-name{font-size:22px}
+.menu-toggle,.notification-link{width:41px;height:41px}
+.page{padding-top:18px}.welcome{align-items:flex-start}
+.welcome h1{font-size:23px}.member-badge{padding:7px 8px;font-size:10px}
+.card{padding:15px;border-radius:15px;margin-bottom:14px}
+.card h2{font-size:16px}.timer{font-size:42px}
+.header-actions{gap:8px}.bottom-nav a{min-width:48px}
+}
+@media(max-width:380px){.brand img{width:55px;height:55px}.brand-name{font-size:19px}}
+</style>
+</head>
+
+<body>
+
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeMenu()" aria-hidden="true"></div>
+
+<aside class="sidebar" id="sidebar" aria-label="Dashboard menu">
+<div class="sidebar-head">
+<a class="sidebar-brand" href="dashboard.html" onclick="closeMenu()">
+<img src="./logo.PNG" alt="CASHORA">
+</a>
+<button class="close-menu" type="button" onclick="closeMenu()" aria-label="Close Menu">×</button>
+</div>
+
+<div class="menu-group">
+<p class="menu-label">ACCOUNT</p>
+<a class="menu-link" href="account.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 3-7 8-7s8 3 8 7"></path></svg><span>My Account</span></a>
+<a class="menu-link" href="settings.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19 13.5a7 7 0 0 0 0-3l2-1.5-2-3.5-2.4 1a8 8 0 0 0-2.6-1.5L13.5 3h-4L9 5a8 8 0 0 0-2.6 1.5L4 5.5 2 9l2 1.5a7 7 0 0 0 0 3L2 15l2 3.5 2.4-1A8 8 0 0 0 9 19l.5 2h4l.5-2a8 8 0 0 0 2.6-1.5l2.4 1 2-3.5z"></path></svg><span>Settings</span></a>
+</div>
+
+<div class="menu-group">
+<p class="menu-label">EARN MONEY</p>
+<a class="menu-link" href="tasks.html"><svg viewBox="0 0 24 24"><path d="M9 5h11M9 12h11M9 19h11"></path><path d="m3 5 1 1 2-2M3 12l1 1 2-2M3 19l1 1 2-2"></path></svg><span>My Task</span></a>
+<a class="menu-link" href="watch-ads.html"><svg viewBox="0 0 24 24"><path d="m9 6 10 6-10 6z"></path><rect x="3" y="3" width="18" height="18" rx="3"></rect></svg><span>PTC</span></a>
+<a class="menu-link" href="campaigns.html"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 9h10M7 13h7"></path></svg><span>Campaign</span></a>
+<a class="menu-link" href="watch-video.html"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"></rect><path d="m10 8 6 4-6 4z"></path></svg><span>Watch Video</span></a>
+<a class="menu-link active" href="visit-site-tasks.html" aria-current="page"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><ellipse cx="12" cy="12" rx="4" ry="9"></ellipse><path d="M3 12h18"></path></svg><span>Website Visit</span></a>
+<a class="menu-link" href="faucet.html"><svg viewBox="0 0 24 24"><path d="M12 3c-3 4-6 7-6 11a6 6 0 0 0 12 0c0-4-3-7-6-11z"></path><path d="M9 15a3 3 0 0 0 3 3"></path></svg><span>Faucet</span></a>
+</div>
+
+<div class="menu-group">
+<p class="menu-label">WALLET</p>
+<a class="menu-link" href="wallet.html"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="15" rx="3"></rect><path d="M2 9h20M16 15h2"></path></svg><span>Wallet</span></a>
+<a class="menu-link" href="withdraw.html"><svg viewBox="0 0 24 24"><path d="M12 3v18M5 10l7-7 7 7"></path></svg><span>Withdraw</span></a>
+</div>
+
+<div class="menu-group">
+<p class="menu-label">REWARDS & REFERRALS</p>
+<a class="menu-link" href="spin-win.html"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"></path><circle cx="12" cy="12" r="9"></circle></svg><span>Spin Win</span></a>
+<a class="menu-link" href="referral.html"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M20 8v6M23 11h-6"></path></svg><span>Invited Friend</span></a>
+<a class="menu-link" href="daily-coupon.html"><svg viewBox="0 0 24 24"><path d="M3 8h18v12H3z"></path><path d="M12 8v12M3 12h18M12 8c-5 0-5-6-2-6s2 6 2 6zm0 0c5 0 5-6 2-6s2 6 2 6z"></path></svg><span>Daily Coupon</span></a>
+</div>
+
+<div class="menu-group">
+<p class="menu-label">ACTIVITY</p>
+<a class="menu-link" href="transactions.html"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M20 20v-6h-6"></path><path d="M5 15a8 8 0 0 0 14 2M19 9A8 8 0 0 0 5 7"></path></svg><span>Transaction History</span></a>
+<a class="menu-link" href="notifications.html"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg><span>Notifications</span></a>
+</div>
+
+<div class="menu-group admin-only" id="adminAdSlotsMenu">
+<p class="menu-label">ADMIN MANAGEMENT</p>
+<a class="menu-link" href="admin-ad-slots.html" onclick="closeMenu()"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"></rect><path d="M3 9h18M9 21V9M13 13h4M13 17h4"></path></svg><span>Admin Ad Slots</span></a>
+</div>
+
+<div class="sidebar-actions">
+<button class="menu-link logout" type="button" onclick="logoutUser()"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3"></path><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"></path></svg><span>Logout</span></button>
+</div>
+</aside>
+
+<header class="topbar">
+<div class="container topbar-inner">
+<a class="brand" href="dashboard.html" aria-label="CASHORA Home">
+<img src="./logo.PNG" alt="CASHORA Logo">
+<span class="brand-name"><span class="cash">CASH</span><span class="ora">ORA</span></span>
+</a>
+<div class="header-actions">
+<a class="notification-link" href="notifications.html" aria-label="Notifications">
+<svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg>
+<span class="notification-dot" id="notificationDot"></span>
+</a>
+<button class="menu-toggle" id="menuToggle" type="button" onclick="toggleMenu()" aria-label="Open Menu" aria-expanded="false" aria-controls="sidebar"><span></span><span></span><span></span></button>
+</div>
+</div>
+</header>
+
+<main class="container page">
+<section class="welcome">
+<div><h1>Website Visit Tasks 🌐</h1><p>Visit websites for 30 seconds and earn rewards.</p></div>
+<div class="member-badge">🌐 WEBSITE VISIT</div>
+</section>
+
+<p class="subtitle">Choose an active website campaign, visit the website for 30 seconds, and complete the task to receive your reward.</p>
+
+<div id="loading" class="card empty">Loading available website visit tasks...</div>
+<div id="campaignList"></div>
+
+<section id="activeTask" class="card hidden">
+<h2 id="activeTitle">Website Visit</h2>
+<img id="activeImage" class="campaign-image hidden" alt="Campaign Image">
+<p id="activeDescription" class="description"></p>
+<div class="campaign-url" id="activeUrl"></div>
+<div class="reward-line"><span>+10 TOKENS</span><span>+1 XP</span><span>30 SECOND VISIT</span></div>
+<div class="timer" id="timer">30 sec</div>
+<div class="progress"><div class="progress-fill" id="progressFill"></div></div>
+<p class="status" id="timerStatus">Press Visit Website to open the campaign website and start.</p>
+<button class="btn" id="visitBtn" type="button">Visit Website</button>
+<button class="btn secondary hidden" id="completeBtn" type="button" disabled>Complete Task</button>
+<div id="message" class="message"></div>
+</section>
+
+<section class="card">
+<h2>📘 How it works</h2>
+<ol class="instructions">
+<li>Select an available Website Visit campaign.</li>
+<li>Press Visit Website. The advertiser website opens in a new tab.</li>
+<li>Keep the website open and return to CASHORA after 30 seconds.</li>
+<li>Press Complete Task. The server checks the visit session.</li>
+<li>After server verification, 10 Tokens and 1 XP are credited automatically.</li>
+</ol>
+</section>
+
+<div class="footer">© <span id="footerYear">2026</span> CASHORA. All rights reserved.<br>Earn • Learn • Grow</div>
+</main>
+
+<nav class="bottom-nav" aria-label="Bottom navigation">
+<a href="dashboard.html"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"></path></svg><span>Home</span></a>
+<a href="tasks.html"><svg viewBox="0 0 24 24"><path d="M9 5h11M9 12h11M9 19h11"></path><path d="m3 5 1 1 2-2M3 12l1 1 2-2M3 19l1 1 2-2"></path></svg><span>My Tasks</span></a>
+<a href="wallet.html"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="15" rx="3"></rect><path d="M2 9h20M16 15h2"></path></svg><span>Wallet</span></a>
+<a href="watch-ads.html"><svg viewBox="0 0 24 24"><path d="m9 6 10 6-10 6z"></path><rect x="3" y="3" width="18" height="18" rx="3"></rect></svg><span>PTC</span></a>
+<a href="account.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 3-7 8-7s8 3 8 7"></path></svg><span>Account</span></a>
+</nav>
+
+<script type="module">
+"use strict";
+
+const SUPABASE_URL="https://zsitqabyplglcppvuetj.supabase.co";
+const SUPABASE_KEY="sb_publishable_NbGpP3kHSfLH9Yqjd_EgDw_mITmJJ_Z";
+const ADMIN_EMAIL="earninghubadmin@gmail.com";
+
+let supabase;
+let currentUser=null;
+let currentProfile=null;
+let selectedCampaign=null;
+let sessionId=null;
+let timerInterval=null;
+let remaining=30;
+let started=false;
+let completing=false;
+let logoutInProgress=false;
+
+function setText(id,value){
+const el=document.getElementById(id);
+if(el)el.textContent=value;
+}
+
+function safeTarget(value){
+try{
+const u=new URL(value);
+return u.protocol==="https:"||u.protocol==="http:"?u.href:null;
+}catch(e){return null;}
+}
+
+function escapeHTML(value){
+return String(value??"").replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
+}
+
+function safeImageURL(value){
+if(!value)return null;
+try{
+const u=new URL(value);
+return u.protocol==="https:"||u.protocol==="http:"?u.href:null;
+}catch(e){return null;}
+}
+
+function message(type,text){
+const el=document.getElementById("message");
+el.className="message "+type;
+el.textContent=text;
+}
+
+/* SIDEBAR */
+function toggleMenu(){
+const isOpen=!document.body.classList.contains("menu-open");
+if(isOpen)document.body.classList.add("menu-open");
+else closeMenu();
+
+const toggle=document.getElementById("menuToggle");
+if(toggle){
+toggle.classList.toggle("open",isOpen);
+toggle.setAttribute("aria-expanded",String(isOpen));
+toggle.setAttribute("aria-label",isOpen?"Close Menu":"Open Menu");
+}
+}
+
+function closeMenu(){
+document.body.classList.remove("menu-open");
+const toggle=document.getElementById("menuToggle");
+if(toggle){
+toggle.classList.remove("open");
+toggle.setAttribute("aria-expanded","false");
+toggle.setAttribute("aria-label","Open Menu");
+}
+}
+
+window.toggleMenu=toggleMenu;
+window.closeMenu=closeMenu;
+window.logoutUser=logoutUser;
+
+document.addEventListener("keydown",event=>{
+if(event.key==="Escape")closeMenu();
+});
+
+document.querySelectorAll(".sidebar .menu-link[href]").forEach(link=>{
+link.addEventListener("click",closeMenu);
+});
+
+/* LOGOUT */
+async function logoutUser(){
+if(logoutInProgress)return;
+logoutInProgress=true;
+closeMenu();
+
+try{
+if(timerInterval){clearInterval(timerInterval);timerInterval=null;}
+await supabase.auth.signOut();
+}catch(error){
+console.error("Logout error:",error);
+}finally{
+window.location.replace("index.html");
+}
+}
+
+/* PROFILE / ADMIN MENU */
+async function loadProfile(){
+if(!currentUser)return;
+
+const adminAdSlotsMenu=document.getElementById("adminAdSlotsMenu");
+if(adminAdSlotsMenu)adminAdSlotsMenu.classList.remove("show");
+
+const {data,error}=await supabase
+.from("profiles")
+.select("id,username,avatar_url,created_at,is_admin,status")
+.eq("id",currentUser.id)
+.maybeSingle();
+
+if(error)console.error("Profile load error:",error);
+currentProfile=data||null;
+
+const isAdmin=
+currentProfile?.is_admin===true||
+String(currentUser.email||"").toLowerCase()===ADMIN_EMAIL.toLowerCase();
+
+if(adminAdSlotsMenu)adminAdSlotsMenu.classList.toggle("show",isAdmin);
+}
+
+/* NOTIFICATION DOT */
+async function loadNotificationCount(){
+if(!currentUser)return;
+
+const {count,error}=await supabase
+.from("notifications")
+.select("id",{count:"exact",head:true})
+.eq("user_id",currentUser.id)
+.eq("is_read",false);
+
+if(error){
+console.warn("Notification count unavailable:",error);
+return;
+}
+
+const dot=document.getElementById("notificationDot");
+if(dot)dot.classList.toggle("show",Number(count)>0);
+}
+
+/* SHOW SELECTED CAMPAIGN */
+function showActive(campaign){
+if(timerInterval){clearInterval(timerInterval);timerInterval=null;}
+
+selectedCampaign=campaign;
+sessionId=null;
+started=false;
+completing=false;
+remaining=30;
+
+setText("activeTitle",campaign.title||"Website Visit");
+setText("activeDescription",campaign.description||"Visit this website and stay for 30 seconds.");
+
+const activeImage=document.getElementById("activeImage");
+const imageURL=safeImageURL(campaign.campaign_image_url);
+
+if(imageURL){
+activeImage.src=imageURL;
+activeImage.classList.remove("hidden");
+}else{
+activeImage.removeAttribute("src");
+activeImage.classList.add("hidden");
+}
+
+const activeUrl=document.getElementById("activeUrl");
+const target=safeTarget(campaign.target_url);
+
+activeUrl.innerHTML=target
+?`<a href="${escapeHTML(target)}" target="_blank" rel="noopener noreferrer">${escapeHTML(target)}</a>`
+:"";
+
+setText("timer","30 sec");
+document.getElementById("progressFill").style.width="0%";
+setText("timerStatus","Press Visit Website to open the campaign website and start.");
+
+const visitButton=document.getElementById("visitBtn");
+visitButton.classList.remove("hidden");
+visitButton.disabled=false;
+visitButton.textContent="Visit Website";
+
+const completeButton=document.getElementById("completeBtn");
+completeButton.classList.add("hidden");
+completeButton.disabled=true;
+completeButton.textContent="Complete Task";
+
+document.getElementById("message").className="message";
+document.getElementById("activeTask").classList.remove("hidden");
+document.getElementById("activeTask").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+/* LOAD ALL APPROVED WEBSITE VISIT CAMPAIGNS */
+async function loadCampaigns(){
+const loading=document.getElementById("loading");
+const list=document.getElementById("campaignList");
+
+loading.classList.remove("hidden");
+loading.textContent="Loading available website visit tasks...";
+list.innerHTML="";
+
+try{
+const {data,error}=await supabase
+.from("campaigns")
+.select("id,title,description,target_url,campaign_image_url,task_type,status,created_at")
+.eq("status","active")
+.eq("task_type","website_visit")
+.order("created_at",{ascending:false});
+
+if(error)throw error;
+
+/*
+IMPORTANT FIX:
+No campaign URL is blocked or excluded here.
+Every active website_visit campaign is displayed.
+*/
+const campaigns=(data||[]).filter(c=>safeTarget(c.target_url));
+
+loading.classList.add("hidden");
+
+if(!campaigns.length){
+list.innerHTML='<div class="card empty">No active Website Visit campaigns are available right now. Please check again later.</div>';
+return;
+}
+
+list.innerHTML=campaigns.map(c=>{
+const imageURL=safeImageURL(c.campaign_image_url);
+const target=safeTarget(c.target_url);
+
+return `
+<article class="card">
+<h2>${escapeHTML(c.title||"Website Visit Campaign")}</h2>
+
+${imageURL?`
+<img class="campaign-image"
+src="${escapeHTML(imageURL)}"
+alt="${escapeHTML(c.title||"Campaign Image")}"
+loading="lazy"
+onerror="this.style.display='none'">
+`:""}
+
+<p class="description">${escapeHTML(c.description||"Visit the website and stay for 30 seconds.")}</p>
+
+<div class="campaign-url">
+<a href="${escapeHTML(target)}" target="_blank" rel="noopener noreferrer">
+${escapeHTML(target)}
+</a>
+</div>
+
+<div class="reward-line">
+<span>+10 TOKENS</span>
+<span>+1 XP</span>
+<span>30 SECONDS</span>
+</div>
+
+<button class="btn choose-btn" type="button" data-id="${escapeHTML(c.id)}">
+Select Campaign
+</button>
+</article>
+`;
+}).join("");
+
+list.querySelectorAll(".choose-btn").forEach(button=>{
+button.addEventListener("click",()=>{
+const campaign=campaigns.find(c=>String(c.id)===button.dataset.id);
+if(campaign)showActive(campaign);
+});
+});
+
+}catch(error){
+console.error("Campaign loading error:",error);
+loading.classList.remove("hidden");
+loading.textContent=error.message||"Unable to load Website Visit campaigns.";
+}
+}
+
+/* SESSION RESPONSE HANDLING */
+function parseVisitResponse(data){
+let response=data;
+
+if(typeof response==="string"){
+try{response=JSON.parse(response);}
+catch(e){throw new Error("Invalid response received from CASHORA server.");}
+}
+
+if(Array.isArray(response)&&response.length)response=response[0];
+
+if(!response||typeof response!=="object"){
+throw new Error("Invalid response received from CASHORA server.");
+}
+
+if(response.success===false){
+throw new Error(response.message||"Website visit could not be started.");
+}
+
+const id=response.session_id||response.id||null;
+if(!id)throw new Error("Server response did not contain a session ID.");
+
+return id;
+}
+
+/* START WEBSITE VISIT */
+async function startVisit(){
+if(started||!selectedCampaign||!currentUser)return;
+
+const target=safeTarget(selectedCampaign.target_url);
+if(!target){
+message("error","This campaign has an invalid website URL.");
+return;
+}
+
+const visitWindow=window.open(target,"_blank");
+if(!visitWindow){
+message("error","Please allow pop-ups so the campaign website can open.");
+return;
+}
+
+const button=document.getElementById("visitBtn");
+button.disabled=true;
+button.textContent="Starting Visit...";
+
+try{
+const {data,error}=await supabase.rpc(
+"start_website_visit",
+{p_campaign_id:selectedCampaign.id}
+);
+
+if(error)throw error;
+
+sessionId=parseVisitResponse(data);
+started=true;
+button.classList.add("hidden");
+document.getElementById("completeBtn").classList.remove("hidden");
+
+setText("timerStatus","Visit started. Keep the campaign website open until the timer finishes.");
+message("info","Your 30-second visit has started. Return here when the timer reaches zero.");
+runTimer();
+
+}catch(error){
+try{visitWindow.close();}catch(e){}
+button.disabled=false;
+button.textContent="Visit Website";
+message("error",error.message||"Unable to start website visit.");
+}
+}
+
+/* TIMER */
+function runTimer(){
+if(timerInterval)clearInterval(timerInterval);
+
+remaining=30;
+updateTimer();
+
+timerInterval=setInterval(()=>{
+remaining=Math.max(0,remaining-1);
+updateTimer();
+
+if(remaining===0){
+clearInterval(timerInterval);
+timerInterval=null;
+
+const button=document.getElementById("completeBtn");
+button.disabled=false;
+button.textContent="Complete Task";
+setText("timerStatus","30 seconds finished. Return from the website and complete your task.");
+}
+},1000);
+}
+
+function updateTimer(){
+setText("timer",remaining+" sec");
+document.getElementById("progressFill").style.width=((30-remaining)/30*100)+"%";
+}
+
+/* COMPLETE WEBSITE VISIT */
+async function completeVisit(){
+if(completing||!sessionId||remaining>0)return;
+
+completing=true;
+const button=document.getElementById("completeBtn");
+button.disabled=true;
+button.textContent="Verifying...";
+setText("timerStatus","Checking your visit with the CASHORA server...");
+
+try{
+const {data,error}=await supabase.rpc(
+"complete_website_visit",
+{p_session_id:sessionId}
+);
+
+if(error)throw error;
+
+let result=data;
+
+if(typeof result==="string"){
+try{result=JSON.parse(result);}catch(e){}
+}
+
+if(Array.isArray(result)&&result.length)result=result[0];
+
+if(result&&typeof result==="object"&&result.success===false){
+throw new Error(result.message||"Visit could not be verified.");
+}
+
+button.textContent="Task Completed";
+setText("timerStatus","Your website visit was successfully verified.");
+message("success","SUCCESS! 10 TOKENS and 1 XP have been credited to your account.");
+
+}catch(error){
+completing=false;
+button.disabled=false;
+button.textContent="Retry Complete Task";
+setText("timerStatus","The server could not verify this visit.");
+message("error",error.message||"Unable to complete this task. Please try again.");
+}
+}
+
+/* BUTTON EVENTS */
+document.getElementById("visitBtn").addEventListener("click",startVisit);
+document.getElementById("completeBtn").addEventListener("click",completeVisit);
+
+/* INITIALIZATION */
+setText("footerYear",new Date().getFullYear());
+
+async function init(){
+try{
+const supabaseModule=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm");
+const createClient=supabaseModule.createClient;
+
+if(typeof createClient!=="function"){
+throw new Error("Supabase createClient is unavailable.");
+}
+
+supabase=createClient(
+SUPABASE_URL,
+SUPABASE_KEY,
+{
+auth:{
+persistSession:true,
+autoRefreshToken:true,
+detectSessionInUrl:true
+}
+}
+);
+
+const {data,error}=await supabase.auth.getUser();
+
+if(error||!data?.user){
+window.location.replace("index.html");
+return;
+}
+
+currentUser=data.user;
+
+supabase.auth.onAuthStateChange((event)=>{
+if(event==="SIGNED_OUT"&&!logoutInProgress){
+if(timerInterval){clearInterval(timerInterval);timerInterval=null;}
+window.location.replace("index.html");
+}
+});
+
+await loadProfile();
+await loadNotificationCount();
+await loadCampaigns();
+
+}catch(error){
+console.error("CASHORA initialization error:",error);
+const loading=document.getElementById("loading");
+if(loading){
+loading.classList.remove("hidden");
+loading.textContent=error.message||"Unable to connect to CASHORA. Please refresh the page.";
+}
+}
+}
+
+init();
+</script>
+</body>
+</html>
