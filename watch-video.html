@@ -1,0 +1,1018 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="theme-color" content="#080506">
+<title>CASHORA - Watch Videos & Earn</title>
+<meta name="description" content="Watch YouTube videos and earn CASHORA tokens and XP.">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+--bg:#080506;--panel:#14090b;--panel2:#1d0c0f;
+--red:#ed1c24;--red2:#ff454d;--redTint:rgba(237,28,36,.13);
+--text:#fff;--muted:#b8a7a9;--border:rgba(255,55,65,.2);
+--green:#38d996;--gold:#f5c66c;
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif}
+body{
+background:radial-gradient(circle at 15% 0%,rgba(237,28,36,.12),transparent 35%),radial-gradient(circle at 90% 35%,rgba(237,28,36,.07),transparent 30%),var(--bg);
+color:var(--text);min-height:100vh;padding-bottom:100px
+}
+body.menu-open{overflow:hidden}
+a{color:inherit;text-decoration:none}
+button{font:inherit}
+.topbar{
+height:96px;display:flex;align-items:center;justify-content:space-between;
+padding:0 22px;background:rgba(8,4,5,.96);backdrop-filter:blur(14px);
+border-bottom:1px solid var(--border);position:sticky;top:0;z-index:1000
+}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand img{width:76px;height:76px;object-fit:contain}
+.brand-name{font-size:25px;font-weight:900;letter-spacing:.5px;white-space:nowrap}
+.brand-name span{color:var(--red2)}
+.header-actions{display:flex;align-items:center;gap:12px}
+.notification-link{
+width:45px;height:45px;position:relative;display:grid;place-items:center;
+border:1px solid rgba(255,255,255,.35);border-radius:13px;
+background:linear-gradient(145deg,#292929,#111);color:#fff
+}
+.notification-link svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.notification-dot{position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:#ff454b;border:1px solid #080506;display:none;box-shadow:0 0 8px #ff454b}
+.notification-dot.show{display:block}
+.menu-toggle{
+width:45px;height:45px;border:1px solid rgba(255,55,65,.4);
+border-radius:13px;background:linear-gradient(145deg,#291014,#110709);
+display:flex;flex-direction:column;justify-content:center;
+align-items:center;gap:5px;
+box-shadow:0 0 18px rgba(237,28,36,.12);transition:.2s;cursor:pointer
+}
+.menu-toggle span{width:21px;height:2px;background:#ff454b;border-radius:5px;transition:.25s}
+.menu-toggle:hover{border-color:#ff454b;box-shadow:0 0 20px rgba(237,28,36,.25)}
+.menu-toggle.open span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.menu-toggle.open span:nth-child(2){opacity:0}
+.menu-toggle.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+.sidebar-overlay{
+position:fixed;inset:0;background:rgba(0,0,0,.7);
+z-index:2000;opacity:0;visibility:hidden;transition:.25s
+}
+.sidebar{
+position:fixed;top:0;left:0;width:285px;max-width:82%;
+height:100dvh;overflow-y:auto;
+background:linear-gradient(160deg,#1b0b11,#090909 75%);
+border-right:1px solid #4a1725;
+z-index:2001;transform:translateX(-105%);
+transition:transform .3s ease;padding:18px 15px 25px;
+}
+body.menu-open .sidebar{transform:translateX(0)}
+body.menu-open .sidebar-overlay{opacity:1;visibility:visible}
+.sidebar-head{
+display:flex;align-items:center;justify-content:space-between;
+padding-bottom:17px;border-bottom:1px solid var(--border);
+}
+.sidebar-brand{display:flex;align-items:center;min-width:0}
+.sidebar-brand img{
+width:145px;height:65px;object-fit:contain;
+object-position:left center;
+filter:drop-shadow(0 0 12px rgba(237,28,36,.25));
+}
+.close-menu{
+width:38px;height:38px;flex-shrink:0;
+border:1px solid var(--border);border-radius:10px;
+color:#fff;background:var(--panel2);font-size:24px;cursor:pointer;
+}
+.menu-group{margin-top:22px}
+.menu-label{
+font-size:11px;font-weight:800;letter-spacing:1.2px;
+color:#e36a72;margin:0 0 9px 10px;
+}
+.sidebar .menu-link{
+width:100%;display:flex;align-items:center;gap:12px;
+min-height:48px;padding:10px 12px;border-radius:11px;
+color:#e8dfe0;font-size:14px;font-weight:600;
+margin-bottom:5px;border-left:3px solid transparent;
+background:transparent;text-align:left;transition:.2s;
+}
+.sidebar .menu-link svg{
+width:19px;height:19px;stroke:#c7b9bb;fill:none;
+stroke-width:1.8;flex-shrink:0;
+}
+.sidebar .menu-link:hover,.sidebar .menu-link.active{
+background:var(--redTint);border-left-color:var(--red);color:#fff;
+}
+.sidebar .menu-link:hover svg,.sidebar .menu-link.active svg{stroke:var(--red2)}
+.sidebar-actions{margin-top:22px}
+.sidebar .menu-link.logout{
+width:100%;display:flex;align-items:center;gap:12px;
+min-height:48px;padding:10px 12px;
+border:1px solid rgba(237,28,36,.25);border-radius:11px;
+background:rgba(237,28,36,.1);color:#ff777d;
+font-size:14px;font-weight:bold;cursor:pointer;
+}
+.sidebar .menu-link.logout svg{
+width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;
+}
+.admin-only{display:none}
+.admin-only.show{display:block}
+
+/* WATCH VIDEO PAGE */
+.app{width:100%;max-width:900px;margin:auto;padding:25px 18px 30px}
+.page-heading{margin-bottom:20px}
+.page-heading small{color:var(--red2);font-size:12px;font-weight:800;letter-spacing:1px}
+.page-heading h1{font-size:28px;font-weight:900;margin-top:7px}
+.page-heading p{color:var(--muted);font-size:13px;line-height:1.6;margin-top:8px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:20px;overflow:hidden;box-shadow:0 12px 35px rgba(0,0,0,.2)}
+.rewards{display:grid;grid-template-columns:1fr 1fr;text-align:center;background:linear-gradient(135deg,#101c1a,#11141c);padding:20px 8px;border-bottom:1px solid rgba(56,217,150,.2)}
+.reward{padding:5px}
+.reward strong{display:block;font-size:28px;font-weight:900;color:var(--green)}
+.reward span{display:block;font-size:12px;color:var(--muted);font-weight:bold;margin-top:5px}
+.profile{text-align:center;padding:27px 18px;background:radial-gradient(circle at 50% 0%,rgba(237,28,36,.18),transparent 65%),linear-gradient(180deg,#1d0c11,#12090c)}
+.platform{font-size:12px;color:#ff777d;font-weight:bold;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:8px}
+.name{font-size:23px;font-weight:900;overflow-wrap:anywhere}
+.description{color:#c5b4b7;margin-top:9px;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.video-section{padding:18px;background:#100b0e}
+.video-frame{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:13px;overflow:hidden;border:1px solid var(--border)}
+.video-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.timerbox{text-align:center;margin:20px 18px;padding:22px;background:linear-gradient(135deg,rgba(56,217,150,.08),rgba(56,217,150,.025));border:1px solid rgba(56,217,150,.25);border-radius:15px}
+.timerbox h3{font-size:13px;color:var(--muted);letter-spacing:.7px}
+.timer{font-size:42px;font-weight:900;color:var(--green);margin:12px;font-variant-numeric:tabular-nums}
+.progress-track{height:9px;background:#302024;border-radius:20px;overflow:hidden;margin:12px 0}
+.progress-fill{height:100%;width:0;background:linear-gradient(90deg,#20b978,#55e5aa);border-radius:20px;transition:width .3s}
+#timerText{color:var(--muted);font-size:13px;line-height:1.6}
+.instructions{padding:22px 20px;background:#100b0e;border-top:1px solid rgba(237,28,36,.12)}
+.instructions h2{font-size:17px;color:var(--gold);margin-bottom:13px}
+.instructions ol{padding-left:22px}
+.instructions li{font-size:14px;line-height:1.7;color:#e0d7d9;margin-bottom:9px;padding-left:3px}
+.instructions li::marker{color:var(--red2);font-weight:bold}
+.status-message{display:none;margin:18px;padding:14px;border-radius:11px;background:rgba(237,28,36,.1);border:1px solid rgba(237,28,36,.25);color:#ff9da2;font-size:13px;line-height:1.6;text-align:center}
+.status-message.success{color:var(--green);background:rgba(56,217,150,.08);border-color:rgba(56,217,150,.25)}
+.action-button{width:100%;padding:16px;margin-top:15px;border:0;border-radius:12px;background:linear-gradient(110deg,#ff3b43,#d90019);color:white;font-weight:900;font-size:14px;cursor:pointer}
+.action-button:disabled{opacity:.5;cursor:not-allowed}
+.action-button.claim-ready{background:linear-gradient(110deg,#20b978,#0d8b59);box-shadow:0 5px 20px rgba(56,217,150,.2)}
+.empty{text-align:center;padding:38px 20px;color:var(--muted);line-height:1.7}
+.empty h2{color:white;font-size:20px;margin-bottom:10px}
+.empty p{font-size:13px}
+.footer{text-align:center;color:#807477;font-size:11px;padding:20px 10px}
+.bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:900;display:flex;justify-content:space-around;align-items:center;min-height:68px;padding:7px 5px calc(7px + env(safe-area-inset-bottom));background:rgba(10,5,7,.97);backdrop-filter:blur(14px);border-top:1px solid var(--border)}
+.bottom-nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:55px;color:#958588;font-size:10px;font-weight:700}
+.bottom-nav svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8}
+.bottom-nav a:hover{color:var(--red2)}
+@media(max-width:600px){
+.topbar{height:85px;padding:0 13px}
+.brand img{width:68px;height:68px}
+.brand-name{font-size:22px}
+.header-actions{gap:8px}
+.notification-link,.menu-toggle{width:41px;height:41px}
+.app{padding:21px 12px 25px}
+.page-heading h1{font-size:25px}
+.profile{padding:24px 14px}
+.name{font-size:21px}
+.instructions{padding:21px 16px}
+.timer{font-size:38px}
+.bottom-nav a{min-width:48px}
+}
+</style>
+</head>
+<body>
+
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeMenu()" aria-hidden="true"></div>
+
+<aside class="sidebar" id="sidebar" aria-label="Dashboard menu">
+<div class="sidebar-head">
+<a class="sidebar-brand" href="dashboard.html" onclick="closeMenu()">
+<img src="./logo.PNG" alt="CASHORA">
+</a>
+<button class="close-menu" type="button" onclick="closeMenu()" aria-label="Close Menu">×</button>
+</div>
+
+<a class="menu-link" href="dashboard.html" onclick="closeMenu()">
+<svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"></path></svg>
+<span>Home</span>
+</a>
+
+<div class="menu-group">
+<p class="menu-label">ACCOUNT</p>
+<a class="menu-link" href="account.html">
+<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 3-7 8-7s8 3 8 7"></path></svg>
+<span>My Account</span>
+</a>
+<a class="menu-link" href="settings.html">
+<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19 13.5a7 7 0 0 0 0-3l2-1.5-2-3.5-2.4 1a8 8 0 0 0-2.6-1.5L13.5 3h-4L9 5a8 8 0 0 0-2.6 1.5L4 5.5 2 9l2 1.5a7 7 0 0 0 0 3L2 15l2 3.5 2.4-1A8 8 0 0 0 9 19l.5 2h4l.5-2a8 8 0 0 0 2.6-1.5l2.4 1 2-3.5z"></path></svg>
+<span>Settings</span>
+</a>
+</div>
+
+<div class="menu-group">
+<p class="menu-label">EARN MONEY</p>
+<a class="menu-link" href="tasks.html">
+<svg viewBox="0 0 24 24"><path d="M9 5h11M9 12h11M9 19h11"></path><path d="m3 5 1 1 2-2M3 12l1 1 2-2M3 19l1 1 2-2"></path></svg>
+<span>My Task</span>
+</a>
+<a class="menu-link" href="watch-ads.html">
+<svg viewBox="0 0 24 24"><path d="m9 6 10 6-10 6z"></path><rect x="3" y="3" width="18" height="18" rx="3"></rect></svg>
+<span>PTC</span>
+</a>
+<a class="menu-link" href="campaigns.html">
+<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 9h10M7 13h7"></path></svg>
+<span>Campaign</span>
+</a>
+<a class="menu-link active" href="watch-video.html" aria-current="page">
+<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"></rect><path d="m10 8 6 4-6 4z"></path></svg>
+<span>Watch Video</span>
+</a>
+<a class="menu-link" href="visit-site-tasks.html">
+<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><ellipse cx="12" cy="12" rx="4" ry="9"></ellipse><path d="M3 12h18"></path></svg>
+<span>Website Visit</span>
+</a>
+<a class="menu-link" href="faucet.html">
+<svg viewBox="0 0 24 24"><path d="M12 3c-3 4-6 7-6 11a6 6 0 0 0 12 0c0-4-3-7-6-11z"></path><path d="M9 15a3 3 0 0 0 3 3"></path></svg>
+<span>Faucet</span>
+</a>
+</div>
+
+<div class="menu-group">
+<p class="menu-label">WALLET</p>
+<a class="menu-link" href="wallet.html">
+<svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="15" rx="3"></rect><path d="M2 9h20M16 15h2"></path></svg>
+<span>Wallet</span>
+</a>
+<a class="menu-link" href="withdraw.html">
+<svg viewBox="0 0 24 24"><path d="M12 3v18M5 10l7-7 7 7"></path></svg>
+<span>Withdraw</span>
+</a>
+</div>
+
+<div class="menu-group">
+<p class="menu-label">REWARDS & REFERRALS</p>
+<a class="menu-link" href="spin-win.html">
+<svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"></path><circle cx="12" cy="12" r="9"></circle></svg>
+<span>Spin Win</span>
+</a>
+<a class="menu-link" href="referral.html">
+<svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M20 8v6M23 11h-6"></path></svg>
+<span>Invited Friend</span>
+</a>
+<a class="menu-link" href="daily-coupon.html">
+<svg viewBox="0 0 24 24"><path d="M3 8h18v12H3z"></path><path d="M12 8v12M3 12h18M12 8c-5 0-5-6-2-6s2 6 2 6zm0 0c5 0 5-6 2-6s2 6 2 6z"></path></svg>
+<span>Daily Coupon</span>
+</a>
+</div>
+
+<div class="menu-group">
+<p class="menu-label">ACTIVITY</p>
+<a class="menu-link" href="transactions.html">
+<svg viewBox="0 0 24 24"><path d="M4 4v6h6M20 20v-6h-6"></path><path d="M5 15a8 8 0 0 0 14 2M19 9A8 8 0 0 0 5 7"></path></svg>
+<span>Transaction History</span>
+</a>
+<a class="menu-link" href="notifications.html">
+<svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg>
+<span>Notifications</span>
+</a>
+</div>
+
+<div class="menu-group admin-only" id="adminAdSlotsMenu">
+<p class="menu-label">ADMIN MANAGEMENT</p>
+<a class="menu-link" href="admin-ad-slots.html" onclick="closeMenu()">
+<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"></rect><path d="M3 9h18M9 21V9M13 13h4M13 17h4"></path></svg>
+<span>Admin Ad Slots</span>
+</a>
+</div>
+
+<div class="sidebar-actions">
+<button class="menu-link logout" type="button" onclick="logoutUser()">
+<svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3"></path><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"></path></svg>
+<span>Logout</span>
+</button>
+</div>
+</aside>
+
+<header class="topbar">
+<a class="brand" href="dashboard.html">
+<img src="./logo.PNG" alt="CASHORA Logo">
+<div class="brand-name">CASH<span>ORA</span></div>
+</a>
+<div class="header-actions">
+<a class="notification-link" href="notifications.html" aria-label="Notifications">
+<svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg>
+<span class="notification-dot" id="notificationDot"></span>
+</a>
+<button class="menu-toggle" id="menuToggle" type="button" onclick="toggleMenu()" aria-label="Open Menu" aria-expanded="false" aria-controls="sidebar">
+<span></span><span></span><span></span>
+</button>
+</div>
+</header>
+
+<main class="app">
+<div class="page-heading">
+<small>CASHORA</small>
+<h1>Watch Videos & Earn</h1>
+<p>Watch the YouTube video for 30 seconds and claim 5 Tokens + 1 XP.</p>
+</div>
+
+<div id="content">
+<div class="card empty">Loading video campaign...</div>
+</div>
+</main>
+
+<nav class="bottom-nav" aria-label="Bottom navigation">
+<a href="dashboard.html">
+<svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"></path></svg>
+<span>Home</span>
+</a>
+<a href="tasks.html">
+<svg viewBox="0 0 24 24"><path d="M9 5h11M9 12h11M9 19h11"></path><path d="m3 5 1 1 2-2M3 12l1 1 2-2M3 19l1 1 2-2"></path></svg>
+<span>My Tasks</span>
+</a>
+<a href="wallet.html">
+<svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="15" rx="3"></rect><path d="M2 9h20M16 15h2"></path></svg>
+<span>Wallet</span>
+</a>
+<a href="watch-ads.html">
+<svg viewBox="0 0 24 24"><path d="m9 6 10 6-10 6z"></path><rect x="3" y="3" width="18" height="18" rx="3"></rect></svg>
+<span>PTC</span>
+</a>
+<a href="account.html">
+<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 3-7 8-7s8 3 8 7"></path></svg>
+<span>Account</span>
+</a>
+</nav>
+
+<script>
+"use strict";
+
+const SUPABASE_URL="https://zsitqabyplglcppvuetj.supabase.co";
+const SUPABASE_KEY="sb_publishable_NbGpP3kHSfLH9Yqjd_EgDw_mITmJJ_Z";
+const ADMIN_EMAIL="earninghubadmin@gmail.com";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+const campaignId=new URLSearchParams(location.search).get("campaign");
+
+let user=null;
+let campaign=null;
+let task=null;
+let player=null;
+let sessionId=null;
+let sessionStarting=false;
+let sessionStarted=false;
+let isPlaying=false;
+let watchedSeconds=0;
+let watchInterval=null;
+let isCompleting=false;
+let rewardClaimed=false;
+let notificationChannel=null;
+
+const $=id=>document.getElementById(id);
+
+function esc(v){
+return String(v??"").replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+}[c]));
+}
+
+/* SIDEBAR */
+
+function toggleMenu(){
+const isOpen=!document.body.classList.contains("menu-open");
+if(isOpen)document.body.classList.add("menu-open");
+else closeMenu();
+
+const toggle=$("menuToggle");
+if(toggle){
+toggle.classList.toggle("open",isOpen);
+toggle.setAttribute("aria-expanded",String(isOpen));
+toggle.setAttribute("aria-label",isOpen?"Close Menu":"Open Menu");
+}
+}
+
+function closeMenu(){
+document.body.classList.remove("menu-open");
+const toggle=$("menuToggle");
+if(toggle){
+toggle.classList.remove("open");
+toggle.setAttribute("aria-expanded","false");
+toggle.setAttribute("aria-label","Open Menu");
+}
+}
+
+document.addEventListener("keydown",event=>{
+if(event.key==="Escape")closeMenu();
+});
+
+document.querySelectorAll(".sidebar .menu-link[href]").forEach(link=>{
+link.addEventListener("click",closeMenu);
+});
+
+/* ADMIN SIDEBAR MENU */
+
+async function loadAdminMenu(){
+if(!user)return;
+
+const {data:profile,error}=await db
+.from("profiles")
+.select("is_admin")
+.eq("id",user.id)
+.maybeSingle();
+
+if(error)console.error("Admin profile check error:",error);
+
+const isAdmin=profile?.is_admin===true||
+String(user.email||"").toLowerCase()===ADMIN_EMAIL.toLowerCase();
+
+const adminMenu=$("adminAdSlotsMenu");
+if(adminMenu)adminMenu.classList.toggle("show",isAdmin);
+}
+
+/* LOGOUT */
+
+async function logoutUser(){
+closeMenu();
+const {error}=await db.auth.signOut();
+if(error){
+alert("Unable to logout. Please try again.");
+return;
+}
+location.href="index.html";
+}
+
+/* NOTIFICATIONS */
+
+async function loadNotificationCount(){
+if(!user)return;
+
+const {count,error}=await db
+.from("notifications")
+.select("id",{count:"exact",head:true})
+.eq("user_id",user.id)
+.eq("is_read",false);
+
+if(error){
+console.warn("Notification count unavailable:",error);
+return;
+}
+
+$("notificationDot")?.classList.toggle("show",Number(count)>0);
+}
+
+function subscribeToNotifications(){
+if(!user)return;
+
+if(notificationChannel){
+db.removeChannel(notificationChannel);
+notificationChannel=null;
+}
+
+notificationChannel=db
+.channel("video-notifications-"+user.id)
+.on("postgres_changes",{
+event:"*",
+schema:"public",
+table:"notifications"
+},payload=>{
+const row=payload.new||payload.old;
+if(row?.user_id===user.id)loadNotificationCount();
+})
+.subscribe();
+}
+
+/* MESSAGE */
+
+function showMessage(text,success=false){
+const el=$("statusMessage");
+if(!el)return;
+el.textContent=text;
+el.style.display="block";
+el.className="status-message"+(success?" success":"");
+}
+
+function showEmpty(title,text){
+$("content").innerHTML=`
+<div class="card empty">
+<h2>${esc(title)}</h2>
+<p>${esc(text)}</p>
+</div>`;
+}
+
+/* YOUTUBE VIDEO ID */
+
+function getYouTubeVideoId(rawUrl){
+try{
+const url=new URL(rawUrl);
+const host=url.hostname.replace(/^www\./,"").toLowerCase();
+let id="";
+
+if(host==="youtu.be"){
+id=url.pathname.split("/").filter(Boolean)[0]||"";
+}else if(host==="youtube.com"||host==="m.youtube.com"||host==="music.youtube.com"){
+if(url.pathname==="/watch"){
+id=url.searchParams.get("v")||"";
+}else if(url.pathname.startsWith("/shorts/")){
+id=url.pathname.split("/")[2]||"";
+}else if(url.pathname.startsWith("/embed/")){
+id=url.pathname.split("/")[2]||"";
+}else if(url.pathname.startsWith("/live/")){
+id=url.pathname.split("/")[2]||"";
+}
+}
+
+return /^[a-zA-Z0-9_-]{11}$/.test(id)?id:"";
+}catch(error){
+return "";
+}
+}
+
+/* LOAD YOUTUBE API */
+
+function loadYouTubeAPI(){
+return new Promise((resolve,reject)=>{
+if(window.YT&&window.YT.Player){
+resolve();
+return;
+}
+
+const previousCallback=window.onYouTubeIframeAPIReady;
+
+window.onYouTubeIframeAPIReady=()=>{
+if(typeof previousCallback==="function")previousCallback();
+resolve();
+};
+
+const existing=document.querySelector('script[src="https://www.youtube.com/iframe_api"]');
+
+if(!existing){
+const script=document.createElement("script");
+script.src="https://www.youtube.com/iframe_api";
+script.onerror=()=>reject(new Error("Unable to load YouTube player."));
+document.head.appendChild(script);
+}
+});
+}
+
+/* RENDER PAGE */
+
+function renderPage(){
+const videoId=getYouTubeVideoId(campaign.target_url);
+
+if(!videoId){
+showEmpty("Invalid YouTube Link","This campaign does not contain a valid YouTube video URL.");
+return;
+}
+
+$("content").innerHTML=`
+<div class="card">
+<div class="rewards">
+<div class="reward">
+<strong>+5</strong>
+<span>◉ TOKENS</span>
+</div>
+<div class="reward">
+<strong>+1</strong>
+<span>★ MEMBER XP</span>
+</div>
+</div>
+
+<section class="profile">
+<div class="platform">YOUTUBE VIDEO WATCH</div>
+<div class="name">${esc(campaign.title||"Video Watch Campaign")}</div>
+<div class="description">${esc(campaign.description||"Watch this video for 30 seconds to earn your rewards.")}</div>
+</section>
+
+<section class="video-section">
+<div class="video-frame">
+<div id="youtubePlayer"></div>
+</div>
+</section>
+
+<section class="timerbox">
+<h3>VIDEO WATCH PROGRESS</h3>
+<div class="timer" id="watchTimer">00:30</div>
+<div class="progress-track">
+<div class="progress-fill" id="watchProgress"></div>
+</div>
+<p id="timerText">Press Play and watch the video for 30 seconds.</p>
+
+<button
+type="button"
+class="action-button claim-ready"
+id="claimRewardButton"
+style="display:none"
+onclick="completeVideoWatch()"
+disabled>
+CLAIM 5 TOKENS + 1 XP
+</button>
+</section>
+
+<section class="instructions">
+<h2>HOW TO EARN REWARDS</h2>
+<ol>
+<li>Press Play on the YouTube video.</li>
+<li>Watch the video for 30 seconds.</li>
+<li>Do not skip or fast-forward the video.</li>
+<li>When the timer reaches 30 seconds, press the Claim Reward button.</li>
+</ol>
+</section>
+
+<div class="status-message" id="statusMessage" role="status"></div>
+<div class="footer">CASHORA • Watch videos honestly and earn rewards.</div>
+</div>`;
+
+loadYouTubeAPI()
+.then(()=>createPlayer(videoId))
+.catch(error=>showMessage(error.message));
+}
+
+/* CREATE YOUTUBE PLAYER */
+
+function createPlayer(videoId){
+if(!window.YT||!window.YT.Player){
+showMessage("YouTube player is not available. Please refresh the page.");
+return;
+}
+
+player=new YT.Player("youtubePlayer",{
+videoId:videoId,
+playerVars:{
+autoplay:0,
+controls:1,
+rel:0,
+playsinline:1,
+modestbranding:1
+},
+events:{
+onReady:onPlayerReady,
+onStateChange:onPlayerStateChange,
+onError:onPlayerError
+}
+});
+}
+
+function onPlayerReady(){
+const text=$("timerText");
+if(text)text.textContent="Press Play to start watching.";
+}
+
+function onPlayerError(event){
+console.error("YouTube player error:",event.data);
+showMessage("Unable to play this YouTube video. Please try again later.");
+}
+
+/* START SERVER SESSION */
+
+async function startWatchSession(){
+if(sessionStarting||sessionStarted)return;
+sessionStarting=true;
+
+try{
+const {data,error}=await db.rpc("start_video_watch",{
+p_campaign_id:campaign.id
+});
+
+if(error)throw error;
+
+let result=data;
+if(typeof result==="string"){
+try{result=JSON.parse(result)}catch(e){}
+}
+if(Array.isArray(result))result=result[0];
+
+if(!result?.success||!result.session_id){
+throw new Error(result?.message||"Could not start video session.");
+}
+
+sessionId=result.session_id;
+sessionStarted=true;
+sessionStarting=false;
+
+if(isPlaying)startLocalTimer();
+
+}catch(error){
+sessionStarting=false;
+isPlaying=false;
+try{
+if(player&&typeof player.pauseVideo==="function")player.pauseVideo();
+}catch(e){}
+showMessage("Unable to start video: "+error.message);
+}
+}
+
+/* PLAYER EVENTS */
+
+function onPlayerStateChange(event){
+if(event.data===YT.PlayerState.PLAYING){
+if(rewardClaimed||watchedSeconds>=30){
+isPlaying=false;
+stopLocalTimer();
+try{player.pauseVideo()}catch(e){}
+return;
+}
+
+isPlaying=true;
+if(!sessionStarted)startWatchSession();
+else startLocalTimer();
+
+}else{
+isPlaying=false;
+stopLocalTimer();
+
+if(event.data===YT.PlayerState.ENDED){
+const text=$("timerText");
+if(text&&!rewardClaimed&&watchedSeconds<30){
+text.textContent="Video ended. Replay to complete the 30-second watch time.";
+}
+}
+}
+}
+
+/* WATCH TIMER */
+
+function startLocalTimer(){
+if(watchInterval||!sessionStarted||rewardClaimed||watchedSeconds>=30)return;
+
+const text=$("timerText");
+if(text)text.textContent="Keep watching. Paused time does not count.";
+
+watchInterval=setInterval(()=>{
+if(!isPlaying||rewardClaimed)return;
+
+watchedSeconds=Math.min(30,watchedSeconds+1);
+updateTimer();
+
+if(watchedSeconds>=30){
+stopLocalTimer();
+isPlaying=false;
+
+try{
+if(player&&typeof player.pauseVideo==="function"){
+player.pauseVideo();
+}
+}catch(e){}
+
+const button=$("claimRewardButton");
+if(button){
+button.style.display="block";
+button.disabled=false;
+}
+
+const timerText=$("timerText");
+if(timerText){
+timerText.textContent="30 seconds completed! Press the button below to claim your reward.";
+}
+
+showMessage("Watch time completed. You can now claim your 5 Tokens and 1 Member XP.",true);
+}
+},1000);
+}
+
+function stopLocalTimer(){
+if(watchInterval){
+clearInterval(watchInterval);
+watchInterval=null;
+}
+}
+
+function updateTimer(){
+const timer=$("watchTimer");
+const progress=$("watchProgress");
+const text=$("timerText");
+
+if(timer){
+const remaining=Math.max(0,30-watchedSeconds);
+timer.textContent="00:"+String(remaining).padStart(2,"0");
+}
+
+if(progress)progress.style.width=(watchedSeconds/30*100)+"%";
+
+if(text&&!rewardClaimed&&watchedSeconds<30){
+text.textContent="Watched "+watchedSeconds+" of 30 seconds. Keep watching.";
+}
+}
+
+/* CLAIM REWARD - SERVER VALIDATES WATCH SESSION */
+
+async function completeVideoWatch(){
+if(isCompleting||rewardClaimed||!sessionId||watchedSeconds<30)return;
+
+isCompleting=true;
+stopLocalTimer();
+
+const button=$("claimRewardButton");
+const text=$("timerText");
+
+if(button){
+button.disabled=true;
+button.textContent="VERIFYING REWARD...";
+}
+
+if(text)text.textContent="Verifying your watch session. Please wait...";
+
+try{
+const {data,error}=await db.rpc("complete_video_watch",{
+p_session_id:sessionId
+});
+
+if(error)throw error;
+
+let result=data;
+if(typeof result==="string"){
+try{result=JSON.parse(result)}catch(e){}
+}
+if(Array.isArray(result))result=result[0];
+
+if(!result||result.success!==true){
+throw new Error(result?.message||"Reward completion failed.");
+}
+
+rewardClaimed=true;
+isCompleting=false;
+isPlaying=false;
+
+if(player&&typeof player.pauseVideo==="function"){
+player.pauseVideo();
+}
+
+$("watchTimer").textContent="00:00";
+$("watchProgress").style.width="100%";
+
+if(button){
+button.disabled=true;
+button.textContent="REWARD CLAIMED ✓";
+button.classList.remove("claim-ready");
+}
+
+showMessage("Congratulations! You received 5 Tokens and 1 Member XP. Your Dashboard XP has been updated.",true);
+
+if(text)text.textContent="Video watch reward successfully claimed!";
+
+}catch(error){
+isCompleting=false;
+console.error("Video reward error:",error);
+
+if(button){
+button.disabled=false;
+button.textContent="TRY CLAIM AGAIN";
+}
+
+if(text)text.textContent="Reward verification failed. Please try claiming again.";
+showMessage("Unable to receive reward: "+error.message);
+}
+}
+
+/* LOAD CAMPAIGN */
+
+const CAMPAIGN_FIELDS=
+"id,title,description,platform,task_type,target_url,status,creator_id";
+
+async function loadCampaignById(id){
+const {data:c,error}=await db
+.from("campaigns")
+.select(CAMPAIGN_FIELDS)
+.eq("id",id)
+.eq("status","active")
+.maybeSingle();
+
+if(error)throw error;
+if(!c)throw new Error("This video campaign is not active or approved.");
+
+return c;
+}
+
+/* AUTOMATICALLY FIND VIDEO CAMPAIGN */
+
+async function findAvailableVideoCampaign(){
+const {data:campaigns,error}=await db
+.from("campaigns")
+.select(CAMPAIGN_FIELDS)
+.eq("status","active")
+.eq("task_type","video_watch");
+
+if(error)throw error;
+
+if(!campaigns?.length){
+throw new Error("There are no active YouTube Video Watch campaigns right now.");
+}
+
+const campaignIds=campaigns.map(c=>c.id);
+
+const {data:tasks,error:taskError}=await db
+.from("tasks")
+.select("id,campaign_id,status")
+.in("campaign_id",campaignIds)
+.eq("status","active");
+
+if(taskError)throw taskError;
+
+const activeCampaignIds=new Set((tasks||[]).map(t=>t.campaign_id));
+
+const available=campaigns.filter(c=>
+c.creator_id!==user.id&&activeCampaignIds.has(c.id)
+);
+
+if(!available.length){
+throw new Error("No active video campaigns are available for you right now.");
+}
+
+const taskIds=(tasks||[])
+.filter(t=>available.some(c=>c.id===t.campaign_id))
+.map(t=>t.id);
+
+const {data:subs,error:subError}=await db
+.from("task_submissions")
+.select("task_id")
+.eq("worker_id",user.id)
+.in("task_id",taskIds);
+
+if(subError)throw subError;
+
+const submitted=new Set((subs||[]).map(s=>s.task_id));
+
+const availableTask=(tasks||[]).find(t=>
+available.some(c=>c.id===t.campaign_id)&&!submitted.has(t.id)
+);
+
+if(!availableTask){
+throw new Error("You have already completed all available video campaigns.");
+}
+
+return available.find(c=>c.id===availableTask.campaign_id);
+}
+
+async function load(){
+try{
+const {data:sessionData,error:sessionError}=await db.auth.getSession();
+
+if(sessionError)throw sessionError;
+
+if(!sessionData.session){
+showEmpty("Login Required","Please log in to watch videos and earn rewards.");
+return;
+}
+
+user=sessionData.session.user;
+
+loadNotificationCount();
+subscribeToNotifications();
+loadAdminMenu();
+
+if(campaignId){
+campaign=await loadCampaignById(campaignId);
+}else{
+campaign=await findAvailableVideoCampaign();
+}
+
+if(String(campaign.task_type||"").toLowerCase()!=="video_watch"){
+throw new Error("This campaign is not a Video Watch campaign.");
+}
+
+if(campaign.creator_id===user.id){
+throw new Error("You cannot watch your own campaign.");
+}
+
+const {data:t,error:tError}=await db
+.from("tasks")
+.select("id,campaign_id,title,instructions,reward,max_completions,completed_count,status")
+.eq("campaign_id",campaign.id)
+.eq("status","active")
+.limit(1)
+.maybeSingle();
+
+if(tError)throw tError;
+
+if(!t){
+throw new Error("No active task record was found for this campaign.");
+}
+
+task=t;
+
+const {data:existing,error:existingError}=await db
+.from("task_submissions")
+.select("id,status")
+.eq("worker_id",user.id)
+.eq("task_id",task.id)
+.maybeSingle();
+
+if(existingError)throw existingError;
+
+if(existing){
+showEmpty("Already Completed","You have already completed this video campaign.");
+return;
+}
+
+renderPage();
+
+}catch(error){
+console.error("Video campaign loading error:",error);
+showEmpty("Unable to Load Video",error.message);
+}
+}
+
+/* PAGE CLEANUP */
+
+window.addEventListener("beforeunload",()=>{
+stopLocalTimer();
+if(notificationChannel)db.removeChannel(notificationChannel);
+});
+
+load();
+</script>
+</body>
+</html>
