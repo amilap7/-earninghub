@@ -1,0 +1,1226 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+
+<title>CASHORA - Earn Online</title>
+<meta name="description" content="CASHORA is an online earning platform where users can discover tasks, campaigns and reward opportunities.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://earninghub.pages.dev/">
+
+<meta property="og:title" content="CASHORA - Earn Online">
+<meta property="og:description" content="Discover online earning opportunities and rewards through CASHORA.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://earninghub.pages.dev/">
+<meta property="og:site_name" content="CASHORA">
+
+<meta name="google-site-verification" content="5SxKy_cAcGvh-AmRUeNQ8jDgS4CjTvrUWwL07N-___g">
+<meta name="monetag" content="abbae48d7b31cbfae2887bd2a05df5f2">
+
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@type":"WebSite",
+  "name":"CASHORA",
+  "url":"https://earninghub.pages.dev/",
+  "description":"CASHORA is an online earning and campaign platform."
+}
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root{
+--bg:#08090d;
+--surface:#11141b;
+--surface2:#191d27;
+--red:#f3263d;
+--red2:#ff5265;
+--white:#fff;
+--muted:#a8adba;
+--border:rgba(255,255,255,.09);
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,Helvetica,sans-serif}
+html{scroll-behavior:smooth}
+body{
+background:
+radial-gradient(ellipse at 10% 5%,rgba(243,38,61,.13),transparent 32%),
+radial-gradient(ellipse at 90% 45%,rgba(243,38,61,.08),transparent 30%),
+var(--bg);
+color:var(--white);
+overflow-x:hidden;
+}
+body:before{
+content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+background:linear-gradient(115deg,transparent 20%,rgba(255,255,255,.025) 49%,transparent 52%);
+opacity:0;animation:lightning 9s infinite;
+}
+@keyframes lightning{
+0%,90%,93%,100%{opacity:0}
+91%{opacity:.8}
+92%{opacity:.12}
+94%{opacity:.55}
+95%{opacity:0}
+}
+button,input,textarea{font-family:inherit}
+button{cursor:pointer}
+a{text-decoration:none;color:inherit}
+.app{width:100%;min-height:100vh;position:relative;z-index:1}
+#entryPage{display:block;width:100%}
+
+/* HEADER */
+.landing-header{
+width:100%;position:sticky;top:0;z-index:100;
+background:rgba(8,9,13,.92);
+border-bottom:1px solid var(--border);
+backdrop-filter:blur(18px);
+}
+.header-inner{
+width:100%;max-width:1240px;min-height:88px;margin:auto;
+padding:10px 25px;display:flex;align-items:center;justify-content:space-between;gap:15px;
+}
+.brand-logo{display:flex;align-items:center;gap:10px;cursor:pointer;flex:none}
+.logo-image{width:65px;height:60px;object-fit:contain;display:block}
+.brand-name{
+font-family:Georgia,"Times New Roman",serif;
+font-size:34px;font-weight:900;letter-spacing:-1.8px;color:#fff;
+}
+.brand-name .gold{color:var(--red)}
+.header-actions{display:flex;align-items:center;gap:10px}
+.header-auth{
+border:1px solid rgba(255,255,255,.15);padding:12px 17px;
+border-radius:11px;font-size:13px;font-weight:800;
+background:#171b24;color:#fff;transition:.2s;
+}
+.header-auth:hover{border-color:var(--red);transform:translateY(-2px)}
+.header-auth.primary{
+background:linear-gradient(110deg,#ff4057,#d91530);
+border-color:transparent;box-shadow:0 7px 20px #f3263d30;
+}
+.menu-button{
+width:45px;height:45px;border:1px solid var(--border);
+background:linear-gradient(145deg,#1c202a,#101219);
+display:flex;align-items:center;justify-content:center;
+flex-direction:column;gap:6px;border-radius:13px;
+}
+.menu-line{width:23px;height:3px;background:#fff;border-radius:5px}
+.mobile-menu{
+display:none;position:absolute;right:25px;top:78px;width:235px;
+background:#171b24;border:1px solid var(--border);
+border-radius:16px;padding:8px;box-shadow:0 20px 55px #000b;
+}
+.mobile-menu.show{display:block}
+.mobile-menu button{
+width:100%;border:0;background:transparent;padding:14px;
+border-radius:10px;text-align:left;font-size:14px;font-weight:700;color:#fff;
+}
+.mobile-menu button:hover{background:rgba(243,38,61,.13);color:#ff7180}
+
+/* HERO */
+.hero-section{
+width:100%;max-width:1240px;margin:auto;padding:65px 30px 55px;
+display:grid;grid-template-columns:1fr 1fr;gap:35px;align-items:center;
+}
+.hero-copy{padding:10px 0}
+.hero-pill{
+display:inline-flex;align-items:center;gap:10px;
+background:rgba(243,38,61,.10);color:#ffe3e7;
+border:1px solid rgba(243,38,61,.3);
+border-radius:40px;padding:11px 17px;font-size:13px;
+font-weight:700;margin-bottom:25px;
+}
+.pill-shield{
+width:24px;height:24px;border-radius:8px;background:var(--red);
+color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;
+}
+.entry-hero h1{
+font-size:clamp(42px,5vw,66px);line-height:1.05;
+letter-spacing:-2.8px;font-weight:900;color:#fff;margin-bottom:22px;
+}
+.entry-hero h1 span{display:block}
+.entry-hero h1 .gold-text{
+font-family:Georgia,"Times New Roman",serif;
+background:linear-gradient(100deg,#ff7180,#f3263d 60%,#ff9aa5);
+-webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.entry-hero p{
+max-width:510px;font-size:17px;line-height:1.75;
+color:var(--muted);margin-bottom:27px;
+}
+.hero-visual{
+position:relative;min-height:430px;display:flex;align-items:center;justify-content:center;
+}
+.illustration{position:relative;width:100%;max-width:570px;display:flex;align-items:center;justify-content:center}
+.reference-hero-image{
+width:100%;height:auto;display:block;object-fit:contain;
+filter:drop-shadow(0 25px 35px rgba(0,0,0,.35));
+}
+
+/* LIVE STATISTICS */
+.statistics-section{width:100%;max-width:1240px;margin:0 auto;padding:0 30px 55px}
+.statistics-heading{text-align:center;font-size:clamp(25px,4vw,35px);font-weight:900;margin-bottom:9px}
+.statistics-heading span{color:var(--red2)}
+.statistics-description{text-align:center;color:var(--muted);font-size:13px;margin-bottom:25px}
+.statistics-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:15px}
+.stat-card{
+position:relative;overflow:hidden;min-height:150px;padding:22px 16px;
+border:1px solid var(--border);border-radius:18px;
+background:linear-gradient(145deg,#191d27,#101319);text-align:center;
+transition:.25s;
+}
+.stat-card:hover{transform:translateY(-5px);border-color:var(--stat-color)}
+.stat-card:before{
+content:"";position:absolute;top:0;left:0;width:100%;height:3px;
+background:linear-gradient(90deg,transparent,var(--stat-color),transparent);
+}
+.stat-icon{
+width:42px;height:42px;margin:0 auto 10px;border-radius:13px;
+background:color-mix(in srgb,var(--stat-color) 17%,transparent);
+border:1px solid color-mix(in srgb,var(--stat-color) 35%,transparent);
+display:flex;align-items:center;justify-content:center;font-size:21px;
+}
+.stat-number{font-size:clamp(21px,3vw,29px);font-weight:900;color:var(--stat-color);letter-spacing:-.5px;overflow-wrap:anywhere}
+.stat-label{font-size:12px;font-weight:700;color:#d4d5dc;margin-top:8px;line-height:1.4}
+.stat-users{--stat-color:#42b8ff}
+.stat-rewards{--stat-color:#ffbd4a}
+.stat-tasks{--stat-color:#31dc9b}
+.stat-days{--stat-color:#b18aff}
+.statistics-live{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:18px;color:#a8adba;font-size:11px}
+.live-dot{width:8px;height:8px;border-radius:50%;background:#21d18b;box-shadow:0 0 10px #21d18b;animation:livePulse 1.5s infinite}
+@keyframes livePulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.75)}}
+
+/* FEATURES */
+.features-section{width:100%;max-width:1240px;margin:auto;padding:0 30px 65px}
+.section-heading{text-align:center;font-size:clamp(27px,4vw,37px);font-weight:900;margin-bottom:10px}
+.section-heading span{color:var(--red2)}
+.section-description{text-align:center;color:var(--muted);font-size:14px;line-height:1.6;margin-bottom:27px}
+.entry-features{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.feature{
+position:relative;overflow:hidden;background:linear-gradient(145deg,#191d27,#101319);
+border:1px solid var(--border);border-radius:20px;padding:25px;min-height:205px;
+box-shadow:0 15px 35px rgba(0,0,0,.2);transition:.25s;
+}
+.feature:before{content:"";position:absolute;top:0;left:0;width:100%;height:2px;background:linear-gradient(90deg,transparent,var(--feature-color),transparent)}
+.feature:hover{transform:translateY(-5px);border-color:var(--feature-color);box-shadow:0 18px 40px rgba(0,0,0,.3)}
+.feature-icon{
+width:57px;height:57px;border-radius:16px;
+background:color-mix(in srgb,var(--feature-color) 14%,transparent);
+border:1px solid color-mix(in srgb,var(--feature-color) 35%,transparent);
+display:flex;align-items:center;justify-content:center;margin-bottom:16px;font-size:27px;
+}
+.feature-title{font-size:19px;font-weight:900;margin-bottom:9px;color:#fff}
+.feature-text{font-size:13px;line-height:1.65;color:var(--muted)}
+.feature-link{display:inline-block;margin-top:13px;font-size:12px;font-weight:800;color:var(--feature-color)}
+.f-red{--feature-color:#ff5265}
+.f-blue{--feature-color:#42b8ff}
+.f-green{--feature-color:#31dc9b}
+.f-purple{--feature-color:#b18aff}
+.f-orange{--feature-color:#ffad48}
+.f-cyan{--feature-color:#36d5d0}
+
+/* WHY */
+.why-section{width:100%;background:rgba(255,255,255,.012)}
+.why-inner{width:100%;max-width:1240px;margin:auto;padding:25px 30px 65px}
+.why-heading{font-family:Georgia,"Times New Roman",serif;font-size:clamp(36px,4vw,49px);line-height:1.1;font-weight:900;margin-bottom:35px;letter-spacing:-1.8px}
+.why-heading .gold{color:var(--red)}
+.why-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.why-item{padding:24px 20px;border:1px solid var(--border);border-radius:18px;background:rgba(17,20,27,.72);display:flex;align-items:flex-start;gap:15px}
+.why-icon{width:53px;height:53px;flex:none;border-radius:15px;background:rgba(243,38,61,.12);border:1px solid rgba(243,38,61,.17);display:flex;align-items:center;justify-content:center;font-size:25px}
+.why-item h3{font-size:16px;font-weight:900;margin:3px 0 8px}
+.why-item p{font-size:13px;line-height:1.6;color:var(--muted)}
+
+/* CTA */
+.cta-section{width:100%;max-width:1240px;margin:auto;padding:0 30px 40px}
+.cta-box{width:100%;min-height:140px;border-radius:22px;background:linear-gradient(110deg,#3a101b,#19151d 68%,#11141b);border:1px solid rgba(255,82,101,.28);display:flex;align-items:center;justify-content:space-between;gap:22px;padding:28px 32px;box-shadow:0 18px 45px rgba(0,0,0,.25)}
+.cta-left{display:flex;align-items:center;gap:20px}
+.rocket{width:55px;height:55px;display:flex;align-items:center;justify-content:center;font-size:38px}
+.cta-content h2{font-size:23px;margin-bottom:8px}
+.cta-content p{font-size:14px;line-height:1.5;color:#c5c5ce;max-width:470px}
+.cta-button{border:0;background:linear-gradient(110deg,#ff4057,#d91530);color:#fff;border-radius:14px;padding:16px 23px;font-size:14px;font-weight:900;white-space:nowrap;display:flex;align-items:center;gap:12px;box-shadow:0 9px 24px rgba(243,38,61,.22);transition:.2s}
+.cta-button:hover{transform:translateY(-3px);filter:brightness(1.1)}
+
+/* FAQ */
+.faq-section{width:100%;max-width:1000px;margin:auto;padding:15px 30px 60px}
+.faq-list{display:flex;flex-direction:column;gap:11px}
+.faq-item{background:linear-gradient(145deg,#191d27,#101319);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.faq-question{width:100%;border:0;background:transparent;color:#fff;padding:18px 19px;text-align:left;font-size:14px;font-weight:800;display:flex;justify-content:space-between;gap:15px;align-items:center}
+.faq-question span:last-child{color:#ff5265;font-size:20px}
+.faq-answer{display:none;padding:0 19px 18px;color:var(--muted);font-size:13px;line-height:1.75}
+.faq-item.open .faq-answer{display:block}
+.faq-item.open .faq-question span:last-child{transform:rotate(45deg)}
+
+/* ADS */
+.ad{width:calc(100% - 60px);max-width:1180px;margin:0 auto 35px;border:1px dashed rgba(255,255,255,.14);border-radius:15px;padding:20px;text-align:center;font-size:13px;color:#777;min-height:70px;display:flex;align-items:center;justify-content:center;background:rgba(15,17,23,.7)}
+.ad-label{font-size:11px;color:#777}
+
+/* COMMENTS */
+.comments-section{width:100%;max-width:1000px;margin:0 auto;padding:15px 30px 65px}
+.comments-box{background:linear-gradient(145deg,#171b24,#101319);border:1px solid var(--border);border-radius:22px;padding:27px;box-shadow:0 18px 50px rgba(0,0,0,.23)}
+.comments-heading{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.comments-heading-icon{width:44px;height:44px;border-radius:14px;background:rgba(243,38,61,.13);display:flex;align-items:center;justify-content:center;font-size:22px}
+.comments-heading h2{font-size:23px}
+.comments-subtitle{font-size:13px;color:var(--muted);margin-bottom:22px}
+.comment-login-note{display:none;background:rgba(243,38,61,.09);border:1px solid rgba(243,38,61,.25);border-radius:13px;padding:14px;font-size:13px;color:#ddd;margin-bottom:18px}
+.comment-form{display:none;margin-bottom:25px}
+.comment-input{width:100%;min-height:110px;resize:vertical;padding:15px;border:1px solid var(--border);border-radius:13px;outline:none;font-size:14px;line-height:1.5;background:#0b0e14;color:#fff}
+.comment-input:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(243,38,61,.12)}
+.comment-actions{display:flex;justify-content:flex-end;margin-top:10px}
+.comment-post-button{border:0;background:linear-gradient(110deg,#ff4057,#d91530);color:#fff;padding:13px 21px;border-radius:12px;font-weight:900;font-size:13px}
+.comment-post-button:disabled{opacity:.5}
+.comments-list{display:flex;flex-direction:column;gap:12px}
+.comment-empty{text-align:center;padding:25px 10px;font-size:13px;color:#999;border:1px dashed rgba(255,255,255,.14);border-radius:13px}
+.comment-item{border:1px solid var(--border);border-radius:14px;padding:15px;background:rgba(255,255,255,.025)}
+.comment-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.comment-user{font-size:13px;font-weight:900;color:#fff}
+.comment-date{font-size:10px;color:#999}
+.comment-text{font-size:13px;line-height:1.6;color:#ccc;white-space:pre-wrap;word-break:break-word}
+.comment-message{display:none;margin-top:12px;padding:11px 13px;border-radius:11px;background:rgba(243,38,61,.1);font-size:12px;color:#fff}
+
+/* FOOTER */
+.landing-footer{border-top:1px solid var(--border);background:#08090d}
+.footer-inner{max-width:1240px;margin:auto;padding:40px 30px 22px}
+.footer-top{display:grid;grid-template-columns:repeat(5,1fr);gap:25px;padding-bottom:30px}
+.footer-column h3{font-size:13px;color:#fff;font-weight:900;margin-bottom:17px;letter-spacing:.5px}
+.footer-column a{display:block;font-size:12px;color:#9296a2;margin-bottom:12px;line-height:1.5;transition:.2s}
+.footer-column a:hover{color:#ff5265;transform:translateX(3px)}
+.footer-brand{font-family:Georgia,"Times New Roman",serif;font-size:26px;font-weight:900;color:#fff;letter-spacing:1px;margin-bottom:10px}
+.footer-about{font-size:12px;color:#9296a2;line-height:1.7;max-width:230px}
+.footer-bottom{border-top:1px solid var(--border);padding-top:20px;display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
+.footer-text{font-size:11px;color:#888}
+.footer-bottom-links{display:flex;gap:15px;flex-wrap:wrap}
+.footer-bottom-links a{font-size:11px;color:#888}
+.footer-bottom-links a:hover{color:#ff5265}
+
+/* AUTH PAGE */
+#authPage{display:none;width:100%;max-width:480px;min-height:100vh;margin:auto;padding:30px 22px 50px}
+.back-button{border:0;background:none;padding:0;font-size:14px;font-weight:bold;margin-bottom:28px;color:#ff8793}
+.auth-hero h1{font-size:34px;line-height:1.12;margin-bottom:12px;color:#fff;letter-spacing:-1px}
+.auth-hero p{color:var(--muted);font-size:14px;line-height:1.65;margin-bottom:28px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--border);border-radius:13px;padding:4px;margin-bottom:22px;background:#11141b}
+.tab{border:0;background:transparent;color:#ddd;padding:12px;border-radius:9px;font-weight:bold}
+.tab.active{background:linear-gradient(110deg,#ff4057,#d91530);color:#fff;box-shadow:0 5px 18px rgba(243,38,61,.2)}
+.form{display:none}
+.form.active{display:block}
+.group{margin-bottom:16px}
+label{display:block;font-size:13px;font-weight:bold;margin-bottom:8px;color:#eee}
+input{width:100%;padding:14px;border:1px solid rgba(255,255,255,.13);border-radius:12px;outline:none;background:#11141b;color:#fff}
+input:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(243,38,61,.12)}
+input::placeholder{color:#777}
+.button{width:100%;border:0;background:linear-gradient(110deg,#ff4057,#d91530);color:#fff;padding:15px;border-radius:12px;font-weight:bold;margin-top:5px;box-shadow:0 9px 24px rgba(243,38,61,.18)}
+.button:hover{filter:brightness(1.1)}
+.button:disabled{opacity:.5}
+.message{display:none;margin-top:15px;padding:13px;border-radius:12px;background:rgba(243,38,61,.1);border:1px solid rgba(243,38,61,.3);color:#fff;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.google-button{width:100%;padding:14px;border:1px solid #424650;background:#fff;color:#171717;border-radius:12px;font-weight:bold;margin-top:12px;display:flex;align-items:center;justify-content:center;gap:10px;transition:.2s}
+.google-button:hover{background:#eee}
+.google-mark{width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.google-mark svg{width:20px;height:20px;display:block}
+.forgot-link{display:block;text-align:right;margin:12px 2px 15px;color:#ff7180;font-size:13px;font-weight:bold;text-decoration:underline;cursor:pointer}
+.auth-divider{text-align:center;color:#777;font-size:12px;margin:15px 0 2px}
+.text-button{border:0;background:none;color:#ff7180;text-decoration:underline;font-weight:bold;margin-top:14px;font-size:13px}
+
+/* RESPONSIVE */
+@media(max-width:1000px){
+.footer-top{grid-template-columns:repeat(3,1fr)}
+}
+@media(max-width:900px){
+.header-inner{min-height:80px;padding:10px 20px}
+.logo-image{width:60px;height:55px}
+.brand-name{font-size:30px}
+.hero-section{grid-template-columns:1fr;padding:42px 24px 35px;gap:20px}
+.hero-copy{text-align:center}
+.entry-hero p{margin-left:auto;margin-right:auto}
+.hero-visual{min-height:auto;padding-top:5px}
+.illustration{max-width:570px}
+.entry-features{grid-template-columns:repeat(2,1fr)}
+.why-grid{grid-template-columns:1fr;gap:13px}
+.why-item{padding:18px}
+.cta-box{flex-direction:column;align-items:stretch}
+.cta-button{justify-content:center;width:100%}
+.statistics-grid{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:600px){
+.header-inner{min-height:70px;padding:8px 12px;gap:7px}
+.brand-logo{gap:4px}
+.logo-image{width:48px;height:47px}
+.brand-name{font-size:25px;letter-spacing:-1px}
+.header-actions{gap:5px}
+.header-auth{padding:10px 9px;font-size:10px;border-radius:9px}
+.menu-button{width:38px;height:39px;border-radius:10px}
+.menu-line{width:21px}
+.mobile-menu{right:12px;top:64px;width:210px}
+.hero-section{padding:32px 17px 27px;gap:15px}
+.hero-copy{text-align:left}
+.hero-pill{font-size:10px;padding:9px 11px;gap:7px;margin-bottom:18px}
+.pill-shield{width:21px;height:21px;font-size:12px}
+.entry-hero h1{font-size:clamp(35px,9.5vw,43px);line-height:1.08;letter-spacing:-1.8px;margin-bottom:16px}
+.entry-hero p{font-size:14px;line-height:1.7;margin-bottom:21px}
+.hero-visual{min-height:auto;overflow:hidden;padding-top:0}
+.illustration{width:100%;max-width:430px}
+.statistics-section{padding:0 16px 38px}
+.statistics-grid{gap:10px}
+.stat-card{min-height:125px;padding:16px 8px}
+.stat-icon{width:35px;height:35px;font-size:18px;margin-bottom:8px}
+.stat-number{font-size:21px}
+.stat-label{font-size:10px}
+.statistics-heading{font-size:26px}
+.statistics-description{font-size:11px}
+.features-section{padding:0 16px 38px}
+.entry-features{grid-template-columns:1fr;gap:12px}
+.feature{padding:20px;border-radius:17px;min-height:0}
+.feature-icon{width:50px;height:50px;margin-bottom:13px}
+.feature-title{font-size:18px}
+.feature-text{font-size:13px}
+.why-inner{padding:5px 16px 38px}
+.why-heading{font-size:35px;letter-spacing:-1.2px;margin-bottom:20px}
+.why-grid{gap:12px}
+.why-item{padding:15px;gap:12px}
+.why-icon{width:46px;height:46px;border-radius:13px}
+.why-item h3{font-size:15px}
+.why-item p{font-size:12px}
+.cta-section{padding:0 16px 28px}
+.cta-box{padding:20px 17px;border-radius:17px;gap:16px}
+.cta-left{gap:12px}
+.rocket{width:42px;height:42px;font-size:30px}
+.cta-content h2{font-size:18px}
+.cta-content p{font-size:12px}
+.cta-button{font-size:13px;padding:14px 18px}
+.faq-section{padding:10px 16px 40px}
+.faq-question{padding:16px;font-size:13px}
+.faq-answer{padding:0 16px 16px;font-size:12px}
+.ad{width:calc(100% - 32px);margin-left:16px;margin-right:16px}
+.comments-section{padding:10px 16px 42px}
+.comments-box{padding:19px 15px;border-radius:17px}
+.comments-heading h2{font-size:20px}
+.comment-actions{justify-content:stretch}
+.comment-post-button{width:100%}
+.comment-top{align-items:flex-start;flex-direction:column;gap:4px}
+.footer-inner{padding:30px 18px 20px}
+.footer-top{grid-template-columns:repeat(2,1fr);gap:25px 15px}
+.footer-brand-column{grid-column:1/-1}
+.footer-bottom{flex-direction:column;text-align:center}
+.footer-bottom-links{justify-content:center}
+#authPage{padding:24px 18px 45px}
+.auth-hero h1{font-size:30px}
+}
+@media(max-width:360px){
+.brand-name{font-size:22px}
+.logo-image{width:42px}
+.header-auth{padding:9px 7px;font-size:9px}
+}
+@media(min-width:901px){.hero-section{min-height:590px}}
+.trust-strip{display:none}
+</style>
+</head>
+
+<body>
+<div class="app">
+<div id="entryPage">
+
+<header class="landing-header">
+<div class="header-inner">
+<div class="brand-logo" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+<img src="logo.PNG" class="logo-image" alt="CASHORA Logo">
+<div class="brand-name">CASH<span class="gold">ORA</span></div>
+</div>
+
+<div class="header-actions">
+<button class="header-auth" type="button" onclick="openLogin()">Login</button>
+<button class="header-auth primary" type="button" onclick="openSignup()">Create Account</button>
+<button class="menu-button" type="button" onclick="toggleLandingMenu()" aria-label="Open menu">
+<span class="menu-line"></span><span class="menu-line"></span><span class="menu-line"></span>
+</button>
+</div>
+
+<div class="mobile-menu" id="landingMenu">
+<button type="button" onclick="openLogin();closeLandingMenu()">Login</button>
+<button type="button" onclick="openSignup();closeLandingMenu()">Create Free Account</button>
+<button type="button" onclick="document.getElementById('features').scrollIntoView({behavior:'smooth'});closeLandingMenu()">Explore Features</button>
+<button type="button" onclick="document.getElementById('faq').scrollIntoView({behavior:'smooth'});closeLandingMenu()">FAQ</button>
+<button type="button" onclick="document.getElementById('comments').scrollIntoView({behavior:'smooth'});closeLandingMenu()">Comments</button>
+</div>
+</div>
+</header>
+
+<section class="hero-section">
+<div class="hero-copy">
+<div class="hero-pill"><div class="pill-shield">✓</div>Online earning opportunities • Updated daily</div>
+<div class="entry-hero">
+<h1><span>Earn Online.</span><span>Complete Tasks.</span><span class="gold-text">Grow Your Income.</span></h1>
+<p>Discover online earning opportunities, complete eligible tasks, explore campaigns, and build your rewards with CASHORA.</p>
+</div>
+</div>
+<div class="hero-visual"><div class="illustration">
+<img src="earninghub-hero-boy.JPEG" class="reference-hero-image" alt="CASHORA earning tasks illustration">
+</div></div>
+</section>
+
+<!-- LIVE STATISTICS -->
+<section class="statistics-section">
+<h2 class="statistics-heading">CASHORA <span>Live Statistics</span></h2>
+<p class="statistics-description">Real platform statistics, automatically updated.</p>
+
+<div class="statistics-grid">
+<div class="stat-card stat-users">
+<div class="stat-icon">👥</div>
+<div class="stat-number" id="totalUsers">—</div>
+<div class="stat-label">Registered Active Users</div>
+</div>
+<div class="stat-card stat-rewards">
+<div class="stat-icon">💰</div>
+<div class="stat-number" id="totalPaidRewards">—</div>
+<div class="stat-label">Total Paid Rewards</div>
+</div>
+<div class="stat-card stat-tasks">
+<div class="stat-icon">✅</div>
+<div class="stat-number" id="totalTasksCompleted">—</div>
+<div class="stat-label">Approved Tasks Completed</div>
+</div>
+<div class="stat-card stat-days">
+<div class="stat-icon">🛡️</div>
+<div class="stat-number" id="onlineDays">—</div>
+<div class="stat-label">Platform Online</div>
+</div>
+</div>
+<div class="statistics-live">
+<span class="live-dot"></span>
+<span id="statisticsStatus">Connecting to live statistics...</span>
+</div>
+</section>
+
+<!-- FEATURES -->
+<section class="features-section" id="features">
+<h2 class="section-heading">Explore <span>CASHORA Features</span></h2>
+<p class="section-description">Discover different ways to participate in the CASHORA platform.</p>
+
+<div class="entry-features">
+
+<div class="feature f-red">
+<div class="feature-icon">🎯</div>
+<div class="feature-title">Earn with Tasks</div>
+<div class="feature-text">Explore available tasks, follow the instructions, submit your proof, and receive rewards when your task is approved.</div>
+<a href="javascript:void(0)" class="feature-link" onclick="openLogin()">Explore Tasks →</a>
+</div>
+
+<div class="feature f-blue">
+<div class="feature-icon">👁️</div>
+<div class="feature-title">PTC & Watch Ads</div>
+<div class="feature-text">Discover available paid-to-click and advertising opportunities on CASHORA. Rewards depend on eligible activities.</div>
+<a href="javascript:void(0)" class="feature-link" onclick="openLogin()">Explore Opportunities →</a>
+</div>
+
+<div class="feature f-green">
+<div class="feature-icon">🌐</div>
+<div class="feature-title">Website Campaigns</div>
+<div class="feature-text">Discover website-related campaigns and promotional opportunities available through the platform.</div>
+<a href="javascript:void(0)" class="feature-link" onclick="openLogin()">View Campaigns →</a>
+</div>
+
+<div class="feature f-purple">
+<div class="feature-icon">💧</div>
+<div class="feature-title">Faucet Rewards</div>
+<div class="feature-text">A dedicated space for faucet-style reward opportunities. Availability depends on the features enabled on your account.</div>
+<a href="javascript:void(0)" class="feature-link" onclick="openLogin()">Explore Rewards →</a>
+</div>
+
+<div class="feature f-orange">
+<div class="feature-icon">🎟️</div>
+<div class="feature-title">Daily Coupons</div>
+<div class="feature-text">Look out for coupon announcements, promotional offers, and special reward opportunities.</div>
+<a href="javascript:void(0)" class="feature-link" onclick="openLogin()">Check Your Account →</a>
+</div>
+
+<div class="feature f-cyan">
+<div class="feature-icon">🎬</div>
+<div class="feature-title">Watch Videos</div>
+<div class="feature-text">Explore video-related activities and available content opportunities. Eligible rewards are subject to platform rules.</div>
+<a href="javascript:void(0)" class="feature-link" onclick="openLogin()">Watch Opportunities →</a>
+</div>
+
+<div class="feature f-blue">
+<div class="feature-icon">📢</div>
+<div class="feature-title">Create Campaigns</div>
+<div class="feature-text">Campaign creators can promote eligible content and reach users through available campaign features.</div>
+<a href="javascript:void(0)" class="feature-link" onclick="openLogin()">Get Started →</a>
+</div>
+
+<div class="feature f-green">
+<div class="feature-icon">🎁</div>
+<div class="feature-title">Spin & Win</div>
+<div class="feature-text">Try the Spin & Win feature and see which reward you receive, according to the platform's reward rules.</div>
+<a href="javascript:void(0)" class="feature-link" onclick="openLogin()">Try Your Luck →</a>
+</div>
+
+<div class="feature f-red">
+<div class="feature-icon">💳</div>
+<div class="feature-title">Wallet & Withdrawals</div>
+<div class="feature-text">Track your available balance, review transactions, and submit withdrawal requests using supported methods.</div>
+<a href="javascript:void(0)" class="feature-link" onclick="openLogin()">Open Your Account →</a>
+</div>
+
+</div>
+</section>
+
+<!-- WHY CASHORA -->
+<section class="why-section"><div class="why-inner">
+<h2 class="why-heading">Why CASH<span class="gold">ORA</span></h2>
+<div class="why-grid">
+<div class="why-item"><div class="why-icon">🛡️</div><div><h3>Account Security</h3><p>Account access is managed through Supabase authentication and supported security features.</p></div></div>
+<div class="why-item"><div class="why-icon">⚡</div><div><h3>Flexible Opportunities</h3><p>Discover available activities and participate according to your time and interests.</p></div></div>
+<div class="why-item"><div class="why-icon">🌍</div><div><h3>Online Community</h3><p>Join the CASHORA community and explore the platform's earning and campaign features.</p></div></div>
+</div>
+</div></section>
+
+<!-- CTA -->
+<section class="cta-section"><div class="cta-box">
+<div class="cta-left"><div class="rocket">🚀</div><div class="cta-content">
+<h2>Ready to start with CASHORA?</h2><p>Create your account and explore the opportunities currently available on the platform.</p>
+</div></div>
+<button class="cta-button" type="button" onclick="openSignup()">Create Account <span>→</span></button>
+</div></section>
+
+<!-- FAQ -->
+<section class="faq-section" id="faq">
+<h2 class="section-heading">Frequently Asked <span>Questions</span></h2>
+<p class="section-description">Learn more about using CASHORA.</p>
+
+<div class="faq-list">
+
+<div class="faq-item">
+<button class="faq-question" type="button" onclick="toggleFaq(this)">
+<span>What is CASHORA?</span><span>+</span>
+</button>
+<div class="faq-answer">CASHORA is an online platform where registered users can explore available tasks, campaigns, advertising opportunities, and other reward features. Available activities and rewards are subject to platform rules.</div>
+</div>
+
+<div class="faq-item">
+<button class="faq-question" type="button" onclick="toggleFaq(this)">
+<span>What can I promote on CASHORA?</span><span>+</span>
+</button>
+<div class="faq-answer">You may be able to create eligible promotional campaigns using the campaign features available on CASHORA. Campaigns must follow platform rules and applicable third-party service policies.</div>
+</div>
+
+<div class="faq-item">
+<button class="faq-question" type="button" onclick="toggleFaq(this)">
+<span>How do you make sure engagement comes from real people?</span><span>+</span>
+</button>
+<div class="faq-answer">CASHORA uses task instructions and submission review processes for supported activities. We do not guarantee that every third-party platform will accept or retain every engagement. Users and advertisers should follow the relevant platform policies.</div>
+</div>
+
+<div class="faq-item">
+<button class="faq-question" type="button" onclick="toggleFaq(this)">
+<span>How do publishers earn with CASHORA?</span><span>+</span>
+</button>
+<div class="faq-answer">Users can earn rewards by completing eligible activities available in their accounts. Rewards are credited according to the task requirements and approval rules shown on the platform.</div>
+</div>
+
+<div class="faq-item">
+<button class="faq-question" type="button" onclick="toggleFaq(this)">
+<span>Do you provide SMM Reseller API integration?</span><span>+</span>
+</button>
+<div class="faq-answer">CASHORA does not currently advertise a public SMM reseller API integration. Please contact the support team for information about any future integrations.</div>
+</div>
+
+<div class="faq-item">
+<button class="faq-question" type="button" onclick="toggleFaq(this)">
+<span>Do you require my YouTube account password?</span><span>+</span>
+</button>
+<div class="faq-answer">No. Never share your YouTube, Google, or other personal account password with anyone. CASHORA does not need your YouTube password to use its website.</div>
+</div>
+
+<div class="faq-item">
+<button class="faq-question" type="button" onclick="toggleFaq(this)">
+<span>How can I withdraw my rewards?</span><span>+</span>
+</button>
+<div class="faq-answer">Eligible users can submit a withdrawal request using the payment methods supported in their account. Minimum withdrawal requirements and review times are displayed in the withdrawal section.</div>
+</div>
+
+<div class="faq-item">
+<button class="faq-question" type="button" onclick="toggleFaq(this)">
+<span>Are rewards guaranteed?</span><span>+</span>
+</button>
+<div class="faq-answer">No. Rewards depend on task availability, successful completion, verification, approval, and the applicable CASHORA rules. Please read the instructions before participating.</div>
+</div>
+
+</div>
+</section>
+
+<div class="ad" id="entryAdvertisement"><div class="ad-label">Advertisement</div></div>
+
+<!-- COMMENTS -->
+<section class="comments-section" id="comments"><div class="comments-box">
+<div class="comments-heading"><div class="comments-heading-icon">💬</div><h2>Comments</h2></div>
+<div class="comments-subtitle">Share your thoughts about CASHORA.</div>
+<div id="commentLoginNote" class="comment-login-note">Please login to your CASHORA account to post a comment.</div>
+<form id="commentForm" class="comment-form">
+<textarea id="commentInput" class="comment-input" placeholder="Write your comment..." maxlength="500"></textarea>
+<div class="comment-actions"><button id="commentPostButton" class="comment-post-button" type="submit">Post Comment</button></div>
+<div id="commentMessage" class="comment-message"></div>
+</form>
+<div id="commentsList" class="comments-list"><div class="comment-empty">Loading comments...</div></div>
+</div></section>
+
+<!-- FOOTER -->
+<footer class="landing-footer">
+<div class="footer-inner">
+
+<div class="footer-top">
+
+<div class="footer-column footer-brand-column">
+<div class="footer-brand">CASHORA</div>
+<p class="footer-about">Discover online tasks, campaigns, and reward opportunities through CASHORA. Explore the platform and participate responsibly.</p>
+</div>
+
+<div class="footer-column">
+<h3>ADVERTISERS</h3>
+<a href="javascript:void(0)" onclick="openLogin()">Advertiser Panel</a>
+<a href="javascript:void(0)" onclick="openLogin()">Advertiser Login</a>
+<a href="javascript:void(0)" onclick="openLogin()">YouTube Views</a>
+<a href="javascript:void(0)" onclick="openLogin()">4000 Watch Hours</a>
+<a href="javascript:void(0)" onclick="openLogin()">Subscribers</a>
+<a href="javascript:void(0)" onclick="openLogin()">Продвижение YouTube (RU)</a>
+<a href="javascript:void(0)" onclick="openLogin()">Просмотры YouTube (RU)</a>
+<a href="javascript:void(0)" onclick="openLogin()">Подписчики YouTube (RU)</a>
+<a href="javascript:void(0)" onclick="openLogin()">Website PTC Traffic</a>
+<a href="javascript:void(0)" onclick="openLogin()">All Campaigns</a>
+</div>
+
+<div class="footer-column">
+<h3>PUBLISHERS & USERS</h3>
+<a href="javascript:void(0)" onclick="openSignup()">Become a Publisher</a>
+<a href="javascript:void(0)" onclick="openLogin()">Publisher Login</a>
+<a href="javascript:void(0)" onclick="openLogin()">Earn Crypto Tasks</a>
+<a href="javascript:void(0)" onclick="openSignup()">Create Account</a>
+</div>
+
+<div class="footer-column">
+<h3>RESOURCES</h3>
+<a href="#faq">4000 Hours Guide</a>
+<a href="#faq">Organic Subscribers</a>
+<a href="#faq">SEO & Algorithm</a>
+<a href="#faq">Subscriber Drop Stats</a>
+<a href="#faq">All Guides</a>
+</div>
+
+<div class="footer-column">
+<h3>FREE TOOLS</h3>
+<a href="#faq">Monetization Calculator</a>
+<a href="#faq">Watch Hours Calculator</a>
+<a href="#faq">Money Calculator</a>
+<a href="#faq">Engagement Rate</a>
+<a href="#faq">Thumbnail Downloader</a>
+<a href="#faq">Top YouTube Channels</a>
+<a href="#faq">All Free Tools</a>
+<a href="#faq">Türkçe Rehberler</a>
+<a href="#faq">Türkçe Araçlar</a>
+</div>
+
+<div class="footer-column">
+<h3>COMPANY & LEGAL</h3>
+<a href="#comments">Payment Proofs</a>
+<a href="#faq">Is It Legit?</a>
+<a href="#faq">FAQ</a>
+<a href="javascript:void(0)" onclick="openLogin()">Terms & Rules</a>
+<a href="javascript:void(0)" onclick="openLogin()">Privacy Policy</a>
+<a href="javascript:void(0)" onclick="openLogin()">Refund Policy (30-Day)</a>
+<a href="#comments">Support Center</a>
+</div>
+
+</div>
+
+<div class="footer-bottom">
+<div class="footer-text">© 2026 CASHORA. All rights reserved.</div>
+<div class="footer-bottom-links">
+<a href="#features">Features</a>
+<a href="#faq">FAQ</a>
+<a href="#comments">Contact</a>
+</div>
+</div>
+
+</div>
+</footer>
+
+</div>
+
+<!-- AUTH PAGE -->
+<div id="authPage">
+<button class="back-button" type="button" onclick="showEntryPage()">← Back</button>
+<div class="auth-hero">
+<h1 id="authHeading">Earn by completing tasks.</h1>
+<p id="authDescription">Complete eligible campaigns, discover content, and earn rewards through CASHORA.</p>
+</div>
+
+<div class="tabs" id="authTabs">
+<button class="tab active" id="loginTab" type="button" onclick="showForm('login')">Login</button>
+<button class="tab" id="signupTab" type="button" onclick="showForm('signup')">Sign Up</button>
+</div>
+
+<form id="loginForm" class="form active">
+<div class="group"><label for="loginEmail">Email</label><input id="loginEmail" type="email" placeholder="you@example.com" autocomplete="email" required></div>
+<div class="group"><label for="loginPassword">Password</label><input id="loginPassword" type="password" placeholder="Your password" autocomplete="current-password" required></div>
+<a class="forgot-link" onclick="showForgotPassword()">Forgot password?</a>
+<button class="button" id="loginButton" type="submit">Login</button>
+<div class="auth-divider">OR</div>
+<button class="google-button" type="button" onclick="googleSignIn()">
+<span class="google-mark">
+<svg viewBox="0 0 48 48" aria-hidden="true">
+<path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" transform="translate(0 4)"/>
+<path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.73 7.18l7.65 5.93c4.47-4.13 7.12-10.2 7.12-17.58z"/>
+<path fill="#FBBC05" d="M10.53 28.59a14.4 14.4 0 0 1 0-9.18l-7.98-6.2a23.9 23.9 0 0 0 0 21.58l7.98-6.2z"/>
+<path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.78l-7.65-5.93c-2.13 1.43-4.86 2.28-8.26 2.28-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.2C6.51 42.62 14.62 48 24 48z"/>
+</svg>
+</span>Continue with Google
+</button>
+</form>
+
+<form id="signupForm" class="form">
+<div class="group"><label for="signupUsername">Username</label><input id="signupUsername" type="text" placeholder="Your username" autocomplete="username" maxlength="30" required></div>
+<div class="group"><label for="signupEmail">Email</label><input id="signupEmail" type="email" placeholder="you@example.com" autocomplete="email" required></div>
+<div class="group"><label for="signupPassword">Password</label><input id="signupPassword" type="password" placeholder="At least 6 characters" autocomplete="new-password" minlength="6" required></div>
+<button class="button" id="signupButton" type="submit">Create Account</button>
+<div class="auth-divider">OR</div>
+<button class="google-button" type="button" onclick="googleSignIn()">
+<span class="google-mark">
+<svg viewBox="0 0 48 48" aria-hidden="true">
+<path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" transform="translate(0 4)"/>
+<path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.73 7.18l7.65 5.93c4.47-4.13 7.12-10.2 7.12-17.58z"/>
+<path fill="#FBBC05" d="M10.53 28.59a14.4 14.4 0 0 0 0 21.58l7.98-6.2a23.9 23.9 0 0 1 0-21.58z"/>
+<path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.78l-7.65-5.93c-2.13 1.43-4.86 2.28-8.26 2.28-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.2C6.51 42.62 14.62 48 24 48z"/>
+</svg>
+</span>Sign up with Google
+</button>
+</form>
+
+<form id="forgotForm" class="form">
+<div class="group"><label for="forgotEmail">Email address</label><input id="forgotEmail" type="email" placeholder="you@example.com" autocomplete="email" required></div>
+<button class="button" id="forgotButton" type="submit">Send Reset Link</button>
+<button class="text-button" type="button" onclick="showForm('login')">Back to Login</button>
+</form>
+
+<form id="resetForm" class="form">
+<div class="group"><label for="newPassword">New Password</label><input id="newPassword" type="password" placeholder="Enter new password" minlength="6" autocomplete="new-password" required></div>
+<div class="group"><label for="confirmPassword">Confirm New Password</label><input id="confirmPassword" type="password" placeholder="Confirm new password" minlength="6" autocomplete="new-password" required></div>
+<button class="button" id="resetButton" type="submit">Update Password</button>
+</form>
+
+<div id="message" class="message"></div>
+<div class="ad" id="advertisement"><div class="ad-label">Advertisement</div></div>
+</div>
+</div>
+
+<script>
+const SUPABASE_URL="https://zsitqabyplglcppvuetj.supabase.co";
+const SUPABASE_KEY="sb_publishable_NbGpP3kHSfLH9Yqjd_EgDw_mITmJJ_Z";
+const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let referralCode=null;
+let isPasswordRecovery=false;
+
+/* FAQ */
+function toggleFaq(button){
+const item=button.closest(".faq-item");
+const wasOpen=item.classList.contains("open");
+document.querySelectorAll(".faq-item").forEach(el=>el.classList.remove("open"));
+if(!wasOpen)item.classList.add("open");
+}
+
+/* LIVE STATISTICS */
+const CASHORA_START_DATE="2026-10-30";
+let statisticsChannel=null;
+let statisticsRefreshTimer=null;
+let statisticsLoading=false;
+
+function formatStatNumber(number){
+return Number(number||0).toLocaleString("en-US");
+}
+function setStatisticsStatus(message){
+const element=document.getElementById("statisticsStatus");
+if(element)element.textContent=message;
+}
+function calculateOnlineDays(){
+const start=new Date(CASHORA_START_DATE+"T00:00:00Z");
+const now=new Date();
+const todayUTC=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate());
+const startUTC=Date.UTC(start.getUTCFullYear(),start.getUTCMonth(),start.getUTCDate());
+return Math.max(1,Math.floor((todayUTC-startUTC)/86400000)+1);
+}
+async function loadLiveStatistics(){
+if(statisticsLoading)return;
+statisticsLoading=true;
+
+const usersElement=document.getElementById("totalUsers");
+const rewardsElement=document.getElementById("totalPaidRewards");
+const tasksElement=document.getElementById("totalTasksCompleted");
+const daysElement=document.getElementById("onlineDays");
+
+try{
+const [usersResult,tasksResult,withdrawalsResult]=await Promise.all([
+client.from("profiles").select("id",{count:"exact",head:true}).eq("is_admin",false).eq("status","active"),
+client.from("task_submissions").select("id",{count:"exact",head:true}).eq("status","approved"),
+client.from("withdrawals").select("amount").eq("status","paid")
+]);
+
+let hasError=false;
+
+if(usersResult.error){
+console.error("Users statistics error:",usersResult.error.message);
+usersElement.textContent="—";hasError=true;
+}else{
+usersElement.textContent=formatStatNumber(usersResult.count);
+}
+
+if(tasksResult.error){
+console.error("Tasks statistics error:",tasksResult.error.message);
+tasksElement.textContent="—";hasError=true;
+}else{
+tasksElement.textContent=formatStatNumber(tasksResult.count);
+}
+
+if(withdrawalsResult.error){
+console.error("Paid rewards statistics error:",withdrawalsResult.error.message);
+rewardsElement.textContent="—";hasError=true;
+}else{
+const totalPaid=(withdrawalsResult.data||[]).reduce((sum,item)=>sum+(Number(item.amount)||0),0);
+rewardsElement.textContent="$"+totalPaid.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+daysElement.textContent=formatStatNumber(calculateOnlineDays())+" Days+";
+if(hasError){
+setStatisticsStatus("Some statistics are unavailable. Check database read permissions.");
+}else{
+setStatisticsStatus("Live data connected • Updates automatically");
+}
+}catch(error){
+console.error("Statistics loading error:",error);
+setStatisticsStatus("Unable to load live statistics.");
+}finally{
+statisticsLoading=false;
+}
+}
+
+function startLiveStatistics(){
+loadLiveStatistics();
+if(statisticsChannel)client.removeChannel(statisticsChannel);
+
+statisticsChannel=client.channel("cashora-live-statistics");
+statisticsChannel
+.on("postgres_changes",{event:"*",schema:"public",table:"profiles"},()=>loadLiveStatistics())
+.on("postgres_changes",{event:"*",schema:"public",table:"task_submissions"},()=>loadLiveStatistics())
+.on("postgres_changes",{event:"*",schema:"public",table:"withdrawals"},()=>loadLiveStatistics())
+.subscribe((status)=>{
+if(status==="SUBSCRIBED"){
+setStatisticsStatus("Live data connected • Updates automatically");
+}else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"){
+setStatisticsStatus("Live connection unavailable • Automatic refresh active");
+}
+});
+
+if(statisticsRefreshTimer)clearInterval(statisticsRefreshTimer);
+statisticsRefreshTimer=setInterval(()=>loadLiveStatistics(),30000);
+}
+
+document.addEventListener("visibilitychange",()=>{
+if(!document.hidden)loadLiveStatistics();
+});
+
+/* REFERRALS */
+function getReferralCodeFromUrl(){
+const ref=new URLSearchParams(window.location.search).get("ref");
+if(!ref)return null;
+const clean=ref.trim().toUpperCase();
+return clean.startsWith("EH")?clean:null;
+}
+function saveReferralCode(code){if(!code)return;try{localStorage.setItem("earninghub_referral_code",code)}catch(e){}}
+function loadSavedReferralCode(){try{return localStorage.getItem("earninghub_referral_code")}catch(e){return null}}
+function clearReferralCode(){try{localStorage.removeItem("earninghub_referral_code")}catch(e){}}
+function goToReferralPage(code){if(!code)return false;window.location.href="referral.html?ref="+encodeURIComponent(code);return true}
+function initializeReferral(){
+const code=getReferralCodeFromUrl();
+if(code){referralCode=code;saveReferralCode(code);showAuthPage();showForm("signup");return true}
+referralCode=loadSavedReferralCode();return false;
+}
+
+function toggleLandingMenu(){document.getElementById("landingMenu").classList.toggle("show")}
+function closeLandingMenu(){document.getElementById("landingMenu").classList.remove("show")}
+document.addEventListener("click",function(event){
+const menu=document.getElementById("landingMenu");
+const button=document.querySelector(".menu-button");
+if(menu&&button&&menu.classList.contains("show")&&!menu.contains(event.target)&&!button.contains(event.target))closeLandingMenu();
+});
+
+function showEntryPage(){
+document.getElementById("entryPage").style.display="block";
+document.getElementById("authPage").style.display="none";
+hideMessage();
+window.scrollTo({top:0,behavior:"smooth"});
+}
+function showAuthPage(){
+document.getElementById("entryPage").style.display="none";
+document.getElementById("authPage").style.display="block";
+window.scrollTo({top:0,behavior:"smooth"});
+}
+function openLogin(){closeLandingMenu();showAuthPage();showForm("login")}
+function openSignup(){closeLandingMenu();showAuthPage();showForm("signup")}
+
+function showMessage(text){
+const box=document.getElementById("message");
+box.textContent=text;box.style.display="block";
+}
+function hideMessage(){
+const box=document.getElementById("message");
+box.textContent="";box.style.display="none";
+}
+
+function showForm(type){
+hideMessage();
+const forms=["login","signup","forgot","reset"];
+forms.forEach(name=>{
+const el=document.getElementById(name+"Form");
+if(el)el.classList.toggle("active",name===type);
+});
+document.getElementById("authTabs").style.display=(type==="login"||type==="signup")?"grid":"none";
+document.getElementById("loginTab").classList.toggle("active",type==="login");
+document.getElementById("signupTab").classList.toggle("active",type==="signup");
+const headings={
+login:["Earn by completing tasks.","Complete eligible campaigns, discover content, and earn rewards through CASHORA."],
+signup:["Create your CASHORA account.","Join CASHORA and start discovering earning opportunities."],
+forgot:["Reset your password.","Enter your account email and we will send you a password reset link."],
+reset:["Create a new password.","Choose a new password for your CASHORA account."]
+};
+document.getElementById("authHeading").textContent=headings[type][0];
+document.getElementById("authDescription").textContent=headings[type][1];
+}
+function showForgotPassword(){
+document.getElementById("forgotEmail").value=document.getElementById("loginEmail").value.trim();
+showForm("forgot");
+}
+
+async function ensureProfile(user,preferredUsername){
+if(!user)return;
+const {data:profile,error:readError}=await client.from("profiles").select("id,username").eq("id",user.id).maybeSingle();
+if(readError){console.log("Profile lookup error:",readError.message);return}
+if(profile)return;
+const username=preferredUsername||user.user_metadata?.username||user.user_metadata?.full_name||user.email?.split("@")[0]||"CASHORA User";
+const {error}=await client.from("profiles").insert({id:user.id,username:username});
+if(error)console.log("Profile creation error:",error.message);
+}
+
+document.getElementById("loginForm").addEventListener("submit",async function(event){
+event.preventDefault();
+const button=document.getElementById("loginButton");
+button.disabled=true;button.textContent="Logging in...";
+const email=document.getElementById("loginEmail").value.trim();
+const password=document.getElementById("loginPassword").value;
+try{
+const {data,error}=await client.auth.signInWithPassword({email,password});
+if(error)throw error;
+if(!data.session)throw new Error("Login completed, but no session was created.");
+await ensureProfile(data.user);
+const saved=loadSavedReferralCode();
+if(saved){goToReferralPage(saved);return}
+window.location.href="dashboard.html";
+}catch(error){
+showMessage("Login error: "+error.message);
+button.disabled=false;button.textContent="Login";
+}
+});
+
+document.getElementById("signupForm").addEventListener("submit",async function(event){
+event.preventDefault();
+const button=document.getElementById("signupButton");
+button.disabled=true;button.textContent="Creating account...";
+const username=document.getElementById("signupUsername").value.trim();
+const email=document.getElementById("signupEmail").value.trim();
+const password=document.getElementById("signupPassword").value;
+if(!username||!email||password.length<6){
+showMessage("Please enter a username, valid email and password with at least 6 characters.");
+button.disabled=false;button.textContent="Create Account";return;
+}
+const code=getReferralCodeFromUrl()||loadSavedReferralCode();
+if(code){referralCode=code;saveReferralCode(code)}
+try{
+const {data,error}=await client.auth.signUp({
+email,password,
+options:{data:{username},emailRedirectTo:window.location.origin+"/index.html"}
+});
+if(error)throw error;
+if(!data.session){
+showMessage("Account created. Please check your email and confirm your email address to complete registration.");
+button.disabled=false;button.textContent="Create Account";return;
+}
+await ensureProfile(data.user,username);
+const saved=loadSavedReferralCode();
+if(saved){goToReferralPage(saved);return}
+showMessage("Account created successfully.");
+setTimeout(()=>window.location.href="dashboard.html",1000);
+}catch(error){
+showMessage("Signup error: "+error.message);
+button.disabled=false;button.textContent="Create Account";
+}
+});
+
+/* GOOGLE SIGN-IN */
+async function googleSignIn(){
+hideMessage();
+try{
+const {error}=await client.auth.signInWithOAuth({
+provider:"google",
+options:{redirectTo:window.location.origin+"/index.html"}
+});
+if(error)throw error;
+}catch(error){
+showMessage("Google Sign-In error: "+error.message);
+}
+}
+
+document.getElementById("forgotForm").addEventListener("submit",async function(event){
+event.preventDefault();
+const button=document.getElementById("forgotButton");
+button.disabled=true;button.textContent="Sending...";
+const email=document.getElementById("forgotEmail").value.trim();
+try{
+const {error}=await client.auth.resetPasswordForEmail(email,{
+redirectTo:window.location.origin+"/index.html?reset=true"
+});
+if(error)throw error;
+showMessage("If an account exists for this email, a password reset link has been sent. Please check your inbox and spam folder.");
+}catch(error){
+showMessage("Unable to send reset email: "+error.message);
+}finally{
+button.disabled=false;button.textContent="Send Reset Link";
+}
+});
+
+document.getElementById("resetForm").addEventListener("submit",async function(event){
+event.preventDefault();
+const button=document.getElementById("resetButton");
+const password=document.getElementById("newPassword").value;
+const confirm=document.getElementById("confirmPassword").value;
+if(password.length<6){showMessage("Password must be at least 6 characters.");return}
+if(password!==confirm){showMessage("The passwords do not match.");return}
+button.disabled=true;button.textContent="Updating...";
+try{
+const {error}=await client.auth.updateUser({password});
+if(error)throw error;
+isPasswordRecovery=false;
+showMessage("Your password has been updated successfully. You can now login with your new password.");
+document.getElementById("resetForm").reset();
+const url=new URL(window.location.href);
+url.searchParams.delete("reset");
+window.history.replaceState({},document.title,url.pathname+url.search+url.hash);
+setTimeout(async()=>{
+await client.auth.signOut();
+showForm("login");
+},1800);
+}catch(error){
+showMessage("Password update error: "+error.message);
+}finally{
+button.disabled=false;button.textContent="Update Password";
+}
+});
+
+function escapeCommentHTML(text){
+const div=document.createElement("div");div.textContent=text;return div.innerHTML;
+}
+function formatCommentDate(dateString){
+const date=new Date(dateString);
+if(isNaN(date.getTime()))return "";
+return date.toLocaleString(undefined,{year:"numeric",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+}
+async function loadComments(){
+const list=document.getElementById("commentsList");
+list.innerHTML='<div class="comment-empty">Loading comments...</div>';
+const {data,error}=await client.from("comments").select("id,user_id,username,comment,created_at").order("created_at",{ascending:false});
+if(error){
+console.log("Comments loading error:",error.message);
+list.innerHTML='<div class="comment-empty">Unable to load comments right now.</div>';return;
+}
+if(!data||data.length===0){
+list.innerHTML='<div class="comment-empty">No comments yet. Be the first to comment!</div>';return;
+}
+list.innerHTML="";
+data.forEach(item=>{
+const commentItem=document.createElement("div");
+commentItem.className="comment-item";
+const safeUsername=escapeCommentHTML(item.username||"CASHORA User");
+const safeComment=escapeCommentHTML(item.comment||"");
+const dateText=formatCommentDate(item.created_at);
+commentItem.innerHTML='<div class="comment-top"><div class="comment-user">'+safeUsername+'</div><div class="comment-date">'+dateText+'</div></div><div class="comment-text">'+safeComment+'</div>';
+list.appendChild(commentItem);
+});
+}
+async function updateCommentState(){
+const {data}=await client.auth.getSession();
+const form=document.getElementById("commentForm");
+const note=document.getElementById("commentLoginNote");
+if(data.session){form.style.display="block";note.style.display="none"}
+else{form.style.display="none";note.style.display="block"}
+}
+function showCommentMessage(text){
+const box=document.getElementById("commentMessage");
+box.textContent=text;box.style.display="block";
+}
+function hideCommentMessage(){
+const box=document.getElementById("commentMessage");
+box.textContent="";box.style.display="none";
+}
+
+document.getElementById("commentForm").addEventListener("submit",async function(event){
+event.preventDefault();
+const input=document.getElementById("commentInput");
+const button=document.getElementById("commentPostButton");
+const comment=input.value.trim();
+hideCommentMessage();
+if(!comment){showCommentMessage("Please write a comment.");return}
+if(comment.length>500){showCommentMessage("Comment must be 500 characters or less.");return}
+button.disabled=true;button.textContent="Posting...";
+try{
+const {data:sessionData}=await client.auth.getSession();
+if(!sessionData.session){showCommentMessage("Please login to post a comment.");return}
+const user=sessionData.session.user;
+let username=user.user_metadata?.username||user.email?.split("@")[0]||"CASHORA User";
+const {data:profile}=await client.from("profiles").select("username").eq("id",user.id).maybeSingle();
+if(profile?.username)username=profile.username;
+const {error}=await client.from("comments").insert({user_id:user.id,username:username,comment:comment});
+if(error)throw error;
+input.value="";showCommentMessage("Comment posted successfully.");
+await loadComments();setTimeout(hideCommentMessage,2500);
+}catch(error){
+showCommentMessage("Unable to post comment: "+error.message);
+}finally{
+button.disabled=false;button.textContent="Post Comment";
+}
+});
+
+client.auth.onAuthStateChange((event,session)=>{
+if(event==="PASSWORD_RECOVERY"){
+isPasswordRecovery=true;showAuthPage();showForm("reset");
+}
+setTimeout(()=>{updateCommentState()},100);
+});
+
+(async function(){
+const params=new URLSearchParams(window.location.search);
+const resetRequested=params.get("reset")==="true";
+const referralFromUrl=initializeReferral();
+
+startLiveStatistics();
+
+if(resetRequested){
+showAuthPage();showForm("reset");isPasswordRecovery=true;
+}else if(referralFromUrl){return}
+
+await updateCommentState();
+await loadComments();
+const {data,error}=await client.auth.getSession();
+if(error){console.log("Session check error:",error.message);return}
+if(data.session&&!resetRequested&&!isPasswordRecovery){
+const saved=loadSavedReferralCode();
+if(saved){goToReferralPage(saved);return}
+window.location.href="dashboard.html";
+}
+})();
+</script>
+</body>
+</html>
