@@ -1,0 +1,269 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#08080b">
+
+<title>Welcome Bonus - CASHORA</title>
+<meta name="description" content="Join CASHORA and get a special 50 token welcome bonus for eligible new members.">
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    min-height:100vh;
+    font-family:Arial,sans-serif;
+    background:#08080b;
+    color:#fff;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+}
+
+.container{
+    width:100%;
+    max-width:430px;
+    text-align:center;
+}
+
+.logo{
+    font-size:35px;
+    font-weight:900;
+    letter-spacing:2px;
+    color:#ed1c24;
+    margin-bottom:8px;
+}
+
+.subtitle{
+    color:#aaa;
+    font-size:14px;
+    margin-bottom:30px;
+}
+
+.card{
+    background:#151519;
+    border:1px solid #29292f;
+    border-radius:22px;
+    padding:30px 22px;
+    box-shadow:0 10px 40px rgba(237,28,36,.12);
+}
+
+.tag{
+    display:inline-block;
+    background:rgba(237,28,36,.13);
+    color:#ff454d;
+    padding:8px 15px;
+    border-radius:30px;
+    font-size:12px;
+    font-weight:bold;
+    margin-bottom:20px;
+}
+
+.gift{
+    font-size:55px;
+    margin-bottom:12px;
+}
+
+.heading{
+    font-size:25px;
+    font-weight:800;
+    margin-bottom:12px;
+}
+
+.description{
+    color:#aaa;
+    font-size:14px;
+    line-height:1.7;
+    margin-bottom:25px;
+}
+
+.bonus-box{
+    background:linear-gradient(135deg,#ed1c24,#a90008);
+    border-radius:18px;
+    padding:25px 15px;
+    margin-bottom:22px;
+}
+
+.bonus-label{
+    font-size:13px;
+    font-weight:bold;
+    letter-spacing:2px;
+}
+
+.amount{
+    font-size:48px;
+    font-weight:900;
+    margin:8px 0;
+}
+
+.value{
+    font-size:15px;
+    color:#ffe1e1;
+}
+
+.bonus-info{
+    color:#aaa;
+    font-size:12px;
+    line-height:1.7;
+    margin-bottom:22px;
+}
+
+.btn{
+    display:block;
+    width:100%;
+    padding:16px;
+    border-radius:12px;
+    text-decoration:none;
+    font-size:15px;
+    font-weight:bold;
+    margin-top:13px;
+    transition:.2s;
+    cursor:pointer;
+}
+
+.signup{
+    background:#ed1c24;
+    color:#fff;
+    border:1px solid #ed1c24;
+}
+
+.signup:hover{
+    background:#c90009;
+}
+
+.login{
+    border:1px solid #444;
+    color:#fff;
+    background:#202025;
+}
+
+.login:hover{
+    background:#2b2b32;
+}
+
+.btn:active{
+    transform:scale(.98);
+}
+
+.footer{
+    color:#666;
+    font-size:11px;
+    margin-top:25px;
+    line-height:1.7;
+}
+
+.footer span{
+    color:#ed1c24;
+}
+
+@media(max-width:360px){
+    .logo{font-size:30px;}
+    .heading{font-size:22px;}
+    .amount{font-size:42px;}
+    .card{padding:25px 17px;}
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="logo">CASHORA</div>
+
+    <div class="subtitle">
+        Your Rewards. Your Opportunities.
+    </div>
+
+    <div class="card">
+
+        <div class="tag">NEW MEMBER SPECIAL</div>
+
+        <div class="gift">🎁</div>
+
+        <div class="heading">
+            Welcome to CASHORA!
+        </div>
+
+        <div class="description">
+            Create your free account and enjoy a special
+            welcome reward from CASHORA.
+        </div>
+
+        <div class="bonus-box">
+
+            <div class="bonus-label">
+                WELCOME BONUS
+            </div>
+
+            <div class="amount">
+                50 TOKENS
+            </div>
+
+            <div class="value">
+                Worth $0.05
+            </div>
+
+        </div>
+
+        <div class="bonus-info">
+            * Welcome bonus is available for eligible new members only.
+            Bonus is awarded once after successful account verification.
+        </div>
+
+        <a
+            href="index.html?auth=signup&campaign=welcome"
+            class="btn signup"
+            onclick="startWelcomeSignup()"
+        >
+            CREATE FREE ACCOUNT
+        </a>
+
+        <a
+            href="index.html?auth=login"
+            class="btn login"
+        >
+            ALREADY HAVE AN ACCOUNT? LOGIN
+        </a>
+
+    </div>
+
+    <div class="footer">
+        By joining CASHORA, you agree to our platform rules.
+        <br>
+        © 2026 <span>CASHORA</span>. All Rights Reserved.
+    </div>
+
+</div>
+
+<script>
+function startWelcomeSignup(){
+
+    try{
+
+        localStorage.setItem(
+            "cashora_welcome_campaign",
+            "welcome_bonus_50"
+        );
+
+    }catch(error){
+
+        console.log(
+            "Welcome campaign storage error:",
+            error
+        );
+
+    }
+
+}
+</script>
+
+</body>
+</html>
