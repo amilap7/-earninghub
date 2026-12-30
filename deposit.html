@@ -1,0 +1,1071 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>CASHORA - Deposit</title>
+<meta name="theme-color" content="#080506">
+<link rel="icon" href="./logo.PNG">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root{
+--bg:#080506;
+--panel:#151012;
+--panel2:#1d1518;
+--red:#ed1c24;
+--red2:#ff454d;
+--gold:#f6c453;
+--green:#36d399;
+--text:#fff;
+--muted:#a99da1;
+--border:rgba(255,255,255,.09);
+--redTint:rgba(237,28,36,.13);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+font-family:Arial,Helvetica,sans-serif;
+background:
+radial-gradient(ellipse at 50% -12%,rgba(190,15,25,.25),transparent 55%),
+radial-gradient(ellipse at 100% 45%,rgba(100,0,12,.10),transparent 45%),
+var(--bg);
+color:var(--text);
+min-height:100vh;
+padding-bottom:90px;
+}
+body.menu-open{overflow:hidden}
+button,input,select{font:inherit}
+a{text-decoration:none;color:inherit}
+button{cursor:pointer}
+.container{width:min(1160px,100%);margin:auto;padding:0 16px}
+
+/* DASHBOARD HEADER */
+.topbar{
+position:sticky;top:0;z-index:100;
+background:rgba(8,4,5,.96);
+backdrop-filter:blur(16px);
+border-bottom:1px solid rgba(255,55,65,.2);
+box-shadow:0 5px 25px rgba(0,0,0,.25)
+}
+.topbar-inner{
+min-height:96px;
+display:flex;
+align-items:center;
+justify-content:space-between;
+gap:12px
+}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand img{
+width:76px;height:76px;object-fit:contain;
+filter:drop-shadow(0 0 14px rgba(237,28,36,.28))
+}
+.brand-name{font-size:25px;font-weight:900;letter-spacing:1px;white-space:nowrap}
+.brand-name .cash{color:#fff}
+.brand-name .ora{color:#ed1c24}
+.header-actions{display:flex;align-items:center;gap:10px}
+.notification-link{
+width:45px;height:45px;position:relative;
+display:grid;place-items:center;
+border:1px solid rgba(255,255,255,.35);
+border-radius:13px;
+background:linear-gradient(145deg,#292929,#111111);
+color:#fff;transition:.2s
+}
+.notification-link:hover{
+border-color:#fff;
+box-shadow:0 0 20px rgba(255,255,255,.2)
+}
+.notification-link svg{
+width:23px;height:23px;fill:none;stroke:currentColor;
+stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round
+}
+.notification-dot{
+position:absolute;top:8px;right:8px;
+width:8px;height:8px;border-radius:50%;
+background:#ff454b;border:1px solid #080506;
+display:none;box-shadow:0 0 8px #ff454b
+}
+.notification-dot.show{display:block}
+.menu-toggle{
+width:45px;height:45px;
+border:1px solid rgba(255,55,65,.4);
+border-radius:13px;
+background:linear-gradient(145deg,#291014,#110709);
+display:flex;flex-direction:column;justify-content:center;
+align-items:center;gap:5px;
+box-shadow:0 0 18px rgba(237,28,36,.12);
+transition:.2s
+}
+.menu-toggle span{
+width:21px;height:2px;background:#ff454b;
+border-radius:5px;transition:.25s
+}
+.menu-toggle:hover{border-color:#ff454b;box-shadow:0 0 20px rgba(237,28,36,.25)}
+.menu-toggle.open span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.menu-toggle.open span:nth-child(2){opacity:0}
+.menu-toggle.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+
+/* DASHBOARD SIDEBAR */
+.sidebar-overlay{
+position:fixed;inset:0;background:rgba(0,0,0,.7);
+z-index:2000;opacity:0;visibility:hidden;transition:.25s
+}
+.sidebar{
+position:fixed;top:0;left:0;width:285px;max-width:82%;
+height:100dvh;overflow-y:auto;
+background:linear-gradient(160deg,#1b0b11,#090909 75%);
+border-right:1px solid #4a1725;
+z-index:2001;transform:translateX(-105%);
+transition:transform .3s ease;padding:18px 15px 25px;
+}
+body.menu-open .sidebar{transform:translateX(0)}
+body.menu-open .sidebar-overlay{opacity:1;visibility:visible}
+.sidebar-head{
+display:flex;align-items:center;justify-content:space-between;
+padding-bottom:17px;border-bottom:1px solid rgba(255,55,65,.2);
+}
+.sidebar-brand{display:flex;align-items:center;min-width:0}
+.sidebar-brand img{
+width:145px;height:65px;object-fit:contain;
+object-position:left center;
+filter:drop-shadow(0 0 12px rgba(237,28,36,.25));
+}
+.close-menu{
+width:38px;height:38px;flex-shrink:0;
+border:1px solid rgba(255,55,65,.2);border-radius:10px;
+color:#fff;background:#1d0c0f;font-size:24px;
+}
+.menu-group{margin-top:22px}
+.menu-label{
+font-size:11px;font-weight:800;letter-spacing:1.2px;
+color:#e36a72;margin:0 0 9px 10px;
+}
+.sidebar .menu-link{
+width:100%;display:flex;align-items:center;gap:12px;
+min-height:48px;padding:10px 12px;border-radius:11px;
+color:#e8dfe0;font-size:14px;font-weight:600;
+margin-bottom:5px;border-left:3px solid transparent;
+background:transparent;text-align:left;transition:.2s;
+}
+.sidebar .menu-link svg{
+width:19px;height:19px;stroke:#c7b9bb;fill:none;
+stroke-width:1.8;flex-shrink:0;
+}
+.sidebar .menu-link:hover,.sidebar .menu-link.active{
+background:var(--redTint);border-left-color:var(--red);color:#fff;
+}
+.sidebar .menu-link:hover svg,.sidebar .menu-link.active svg{stroke:var(--red2)}
+.sidebar-actions{margin-top:22px}
+.sidebar .menu-link.logout{
+width:100%;display:flex;align-items:center;gap:12px;
+min-height:48px;padding:10px 12px;
+border:1px solid rgba(237,28,36,.25);border-radius:11px;
+background:rgba(237,28,36,.1);color:#ff777d;
+font-size:14px;font-weight:bold;cursor:pointer;
+}
+.sidebar .menu-link.logout svg{
+width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;
+}
+.admin-only{display:none}
+.admin-only.show{display:block}
+
+/* DEPOSIT PAGE */
+.page{
+width:min(100% - 28px,850px);
+margin:25px auto;
+}
+.back{
+display:inline-flex;
+align-items:center;
+gap:8px;
+color:var(--muted);
+font-size:14px;
+margin-bottom:20px;
+}
+.back:hover{color:white}
+.hero{
+background:
+radial-gradient(circle at 90% 0,rgba(237,28,36,.22),transparent 45%),
+linear-gradient(135deg,#211114,#110b0d);
+border:1px solid rgba(237,28,36,.25);
+border-radius:22px;
+padding:25px;
+margin-bottom:20px;
+}
+.hero-tag{
+color:var(--red2);
+font-size:11px;
+font-weight:900;
+letter-spacing:2px;
+margin-bottom:12px;
+}
+.hero h1{font-size:29px;margin-bottom:9px}
+.hero p{
+color:#c2b6ba;
+font-size:14px;
+line-height:1.7;
+max-width:600px;
+}
+.balance-card{
+margin-top:20px;
+padding:17px;
+border:1px solid rgba(246,196,83,.3);
+border-radius:15px;
+background:rgba(246,196,83,.07);
+}
+.balance-label{
+font-size:12px;
+color:#d7c69c;
+margin-bottom:8px;
+}
+.balance-value{
+font-size:30px;
+font-weight:900;
+color:var(--gold);
+}
+.section{
+background:var(--panel);
+border:1px solid var(--border);
+border-radius:19px;
+padding:21px;
+margin-bottom:18px;
+}
+.section-title{
+font-size:18px;
+font-weight:800;
+margin-bottom:17px;
+}
+.coin-list{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:12px;
+}
+.coin-option{position:relative}
+.coin-option input{
+position:absolute;
+opacity:0;
+pointer-events:none;
+}
+.coin-label{
+display:block;
+padding:17px;
+border:1px solid var(--border);
+border-radius:15px;
+background:#100b0d;
+cursor:pointer;
+transition:.2s;
+min-height:105px;
+}
+.coin-option input:checked + .coin-label{
+border:1px solid var(--red2);
+background:rgba(237,28,36,.10);
+box-shadow:0 0 0 2px rgba(237,28,36,.12);
+}
+.coin-head{
+display:flex;
+align-items:center;
+gap:11px;
+margin-bottom:10px;
+}
+.coin-icon{
+width:39px;height:39px;
+border-radius:50%;
+display:grid;place-items:center;
+font-size:21px;
+font-weight:900;
+background:rgba(255,255,255,.09);
+}
+.coin-name{font-weight:900;font-size:15px}
+.coin-network{font-size:11px;color:var(--muted);margin-top:4px}
+.coin-description{font-size:11px;color:var(--muted)}
+.field{margin-bottom:17px}
+.field label{
+display:block;
+font-size:13px;
+font-weight:700;
+margin-bottom:9px;
+}
+.input-wrap{position:relative}
+.input-wrap input,.field select{
+width:100%;
+height:51px;
+padding:0 14px;
+border-radius:12px;
+border:1px solid var(--border);
+background:#0d090b;
+color:white;
+outline:none;
+}
+.input-wrap input:focus,.field select:focus{border-color:var(--red2)}
+.input-wrap .suffix{
+position:absolute;
+right:15px;
+top:17px;
+color:var(--gold);
+font-weight:900;
+font-size:13px;
+}
+.help{
+color:var(--muted);
+font-size:11px;
+line-height:1.6;
+margin-top:7px;
+}
+.address-box{
+padding:16px;
+border-radius:14px;
+background:#0d090b;
+border:1px solid var(--border);
+margin-top:12px;
+}
+.address-top{
+display:flex;
+justify-content:space-between;
+align-items:center;
+gap:10px;
+margin-bottom:10px;
+}
+.address-title{font-size:13px;font-weight:800}
+.network-badge{
+font-size:10px;
+padding:5px 8px;
+border-radius:20px;
+background:rgba(246,196,83,.12);
+color:var(--gold);
+font-weight:800;
+}
+.address-value{
+font-size:12px;
+line-height:1.7;
+color:#e7dfe1;
+word-break:break-all;
+}
+.copy-btn{
+margin-top:12px;
+border:1px solid rgba(246,196,83,.35);
+background:rgba(246,196,83,.09);
+color:var(--gold);
+padding:9px 13px;
+border-radius:9px;
+font-size:12px;
+font-weight:800;
+cursor:pointer;
+}
+.warning{
+margin-top:16px;
+padding:13px;
+border-radius:12px;
+background:rgba(237,28,36,.08);
+border:1px solid rgba(237,28,36,.2);
+color:#f0b8bb;
+font-size:12px;
+line-height:1.7;
+}
+.submit-btn{
+width:100%;
+height:53px;
+border:0;
+border-radius:12px;
+background:linear-gradient(135deg,var(--red),#a90e16);
+color:white;
+font-size:15px;
+font-weight:900;
+cursor:pointer;
+box-shadow:0 8px 20px rgba(237,28,36,.18);
+}
+.submit-btn:disabled{opacity:.55;cursor:not-allowed}
+.message{
+display:none;
+padding:13px;
+border-radius:11px;
+font-size:13px;
+line-height:1.6;
+margin-bottom:15px;
+}
+.message.error{
+display:block;
+background:rgba(237,28,36,.12);
+border:1px solid rgba(237,28,36,.3);
+color:#ff9ca1;
+}
+.message.success{
+display:block;
+background:rgba(54,211,153,.10);
+border:1px solid rgba(54,211,153,.3);
+color:#79e6bd;
+}
+.history-item{
+padding:15px 0;
+border-bottom:1px solid var(--border);
+display:flex;
+justify-content:space-between;
+gap:12px;
+align-items:center;
+}
+.history-item:last-child{border-bottom:0}
+.history-coin{font-size:14px;font-weight:800}
+.history-date{font-size:11px;color:var(--muted);margin-top:6px}
+.history-amount{font-weight:900;color:var(--gold);text-align:right}
+.status{
+display:inline-block;
+margin-top:7px;
+font-size:10px;
+font-weight:900;
+padding:5px 9px;
+border-radius:20px;
+text-transform:uppercase;
+}
+.status.pending{background:rgba(246,196,83,.12);color:var(--gold)}
+.status.approved{background:rgba(54,211,153,.12);color:var(--green)}
+.status.rejected{background:rgba(237,28,36,.12);color:#ff777d}
+.empty{
+text-align:center;
+color:var(--muted);
+font-size:13px;
+padding:25px 10px;
+}
+.loading{text-align:center;color:var(--muted);padding:20px}
+.footer{
+text-align:center;
+color:#71676a;
+font-size:11px;
+padding:20px;
+}
+
+/* BOTTOM NAVIGATION - DASHBOARD STYLE */
+.bottom-nav{
+position:fixed;left:0;right:0;bottom:0;z-index:900;
+display:flex;justify-content:space-around;align-items:center;
+min-height:68px;
+padding:7px 5px calc(7px + env(safe-area-inset-bottom));
+background:rgba(10,5,7,.97);
+backdrop-filter:blur(14px);
+border-top:1px solid rgba(255,55,65,.2);
+}
+.bottom-nav a{
+display:flex;flex-direction:column;align-items:center;
+justify-content:center;gap:5px;min-width:55px;
+color:#958588;font-size:10px;font-weight:700;
+}
+.bottom-nav svg{
+width:21px;height:21px;
+stroke:currentColor;fill:none;stroke-width:1.8
+}
+.bottom-nav a:hover,.bottom-nav a.active{color:var(--red2)}
+
+@media(max-width:560px){
+.container{padding:0 12px}
+.topbar-inner{min-height:85px}
+.brand img{width:68px;height:68px}
+.brand-name{font-size:22px}
+.menu-toggle,.notification-link{width:41px;height:41px}
+.page{width:calc(100% - 22px);margin:17px auto}
+.hero{padding:20px}
+.hero h1{font-size:25px}
+.section{padding:16px}
+.coin-list{gap:9px}
+.coin-label{padding:12px;min-height:100px}
+.coin-icon{width:34px;height:34px}
+.history-item{align-items:flex-start}
+.header-actions{gap:8px}
+.bottom-nav a{min-width:48px}
+}
+@media(max-width:380px){
+.brand img{width:55px;height:55px}
+.brand-name{font-size:19px}
+}
+</style>
+</head>
+
+<body>
+
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeMenu()" aria-hidden="true"></div>
+
+<aside class="sidebar" id="sidebar" aria-label="Dashboard menu">
+<div class="sidebar-head">
+<a class="sidebar-brand" href="dashboard.html" onclick="closeMenu()">
+<img src="./logo.png.PNG" alt="CASHORA">
+</a>
+<button class="close-menu" type="button" onclick="closeMenu()" aria-label="Close Menu">×</button>
+</div>
+
+<a class="menu-link" href="dashboard.html" onclick="closeMenu()">
+<svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"></path></svg>
+<span>Home</span>
+</a>
+
+<div class="menu-group">
+<p class="menu-label">ACCOUNT</p>
+<a class="menu-link" href="account.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 3-7 8-7s8 3 8 7"></path></svg><span>My Account</span></a>
+<a class="menu-link" href="settings.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19 13.5a7 7 0 0 0 0-3l2-1.5-2-3.5-2.4 1a8 8 0 0 0-2.6-1.5L13.5 3h-4L9 5a8 8 0 0 0-2.6 1.5L4 5.5 2 9l2 1.5a7 7 0 0 0 0 3L2 15l2 3.5 2.4-1A8 8 0 0 0 9 19l.5 2h4l.5-2a8 8 0 0 0 2.6-1.5l2.4 1 2-3.5z"></path></svg><span>Settings</span></a>
+</div>
+
+<div class="menu-group">
+<p class="menu-label">EARN MONEY</p>
+<a class="menu-link" href="tasks.html"><svg viewBox="0 0 24 24"><path d="M9 5h11M9 12h11M9 19h11"></path><path d="m3 5 1 1 2-2M3 12l1 1 2-2M3 19l1 1 2-2"></path></svg><span>My Task</span></a>
+<a class="menu-link" href="watch-ads.html"><svg viewBox="0 0 24 24"><path d="m9 6 10 6-10 6z"></path><rect x="3" y="3" width="18" height="18" rx="3"></rect></svg><span>PTC</span></a>
+<a class="menu-link" href="campaigns.html"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 9h10M7 13h7"></path></svg><span>Campaign</span></a>
+<a class="menu-link" href="watch-video.html"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"></rect><path d="m10 8 6 4-6 4z"></path></svg><span>Watch Video</span></a>
+<a class="menu-link" href="visit-site-tasks.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><ellipse cx="12" cy="12" rx="4" ry="9"></ellipse><path d="M3 12h18"></path></svg><span>Website Visit</span></a>
+<a class="menu-link" href="faucet.html"><svg viewBox="0 0 24 24"><path d="M12 3c-3 4-6 7-6 11a6 6 0 0 0 12 0c0-4-3-7-6-11z"></path><path d="M9 15a3 3 0 0 0 3 3"></path></svg><span>Faucet</span></a>
+</div>
+
+<div class="menu-group">
+<p class="menu-label">WALLET</p>
+<a class="menu-link" href="wallet.html"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="15" rx="3"></rect><path d="M2 9h20M16 15h2"></path></svg><span>Wallet</span></a>
+<a class="menu-link" href="withdraw.html"><svg viewBox="0 0 24 24"><path d="M12 3v18M5 10l7-7 7 7"></path></svg><span>Withdraw</span></a>
+<a class="menu-link active" href="deposit.html" onclick="closeMenu()" aria-current="page"><svg viewBox="0 0 24 24"><path d="M12 3v18M5 10l7-7 7 7"></path><path d="M4 15v5h16v-5"></path></svg><span>Deposit</span></a>
+</div>
+
+<div class="menu-group">
+<p class="menu-label">REWARDS & REFERRALS</p>
+<a class="menu-link" href="spin-win.html"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"></path><circle cx="12" cy="12" r="9"></circle></svg><span>Spin Win</span></a>
+<a class="menu-link" href="referral.html"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M20 8v6M23 11h-6"></path></svg><span>Invited Friend</span></a>
+<a class="menu-link" href="daily-coupon.html"><svg viewBox="0 0 24 24"><path d="M3 8h18v12H3z"></path><path d="M12 8v12M3 12h18M12 8c-5 0-5-6-2-6s2 6 2 6zm0 0c5 0 5-6 2-6s2 6 2 6z"></path></svg><span>Daily Coupon</span></a>
+</div>
+
+<div class="menu-group">
+<p class="menu-label">ACTIVITY</p>
+<a class="menu-link" href="transactions.html"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M20 20v-6h-6"></path><path d="M5 15a8 8 0 0 0 14 2M19 9A8 8 0 0 0 5 7"></path></svg><span>Transaction History</span></a>
+<a class="menu-link" href="notifications.html"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg><span>Notifications</span></a>
+</div>
+
+<div class="menu-group admin-only" id="adminAdSlotsMenu">
+<p class="menu-label">ADMIN MANAGEMENT</p>
+<a class="menu-link" href="admin-ad-slots.html" onclick="closeMenu()">
+<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"></rect><path d="M3 9h18M9 21V9M13 13h4M13 17h4"></path></svg>
+<span>Admin Ad Slots</span>
+</a>
+</div>
+
+<div class="sidebar-actions">
+<button class="menu-link logout" type="button" onclick="logoutUser()">
+<svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3"></path><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"></path></svg>
+<span>Logout</span>
+</button>
+</div>
+</aside>
+
+<header class="topbar">
+<div class="container topbar-inner">
+<a class="brand" href="dashboard.html" aria-label="CASHORA Home">
+<img src="./logo.PNG" alt="CASHORA Logo">
+<span class="brand-name"><span class="cash">CASH</span><span class="ora">ORA</span></span>
+</a>
+<div class="header-actions">
+<a class="notification-link" href="notifications.html" aria-label="Notifications">
+<svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg>
+<span class="notification-dot" id="notificationDot"></span>
+</a>
+<button class="menu-toggle" id="menuToggle" type="button" onclick="toggleMenu()" aria-label="Open Menu" aria-expanded="false" aria-controls="sidebar">
+<span></span><span></span><span></span>
+</button>
+</div>
+</div>
+</header>
+
+<main class="page">
+
+<a href="dashboard.html" class="back">← Back to Dashboard</a>
+
+<section class="hero">
+<div class="hero-tag">CASHORA WALLET</div>
+<h1>Deposit USD</h1>
+<p>
+Add funds to your CASHORA Deposit Balance using cryptocurrency.
+Your deposit will be checked by our admin team before it is credited.
+</p>
+<div class="balance-card">
+<div class="balance-label">AVAILABLE DEPOSIT BALANCE</div>
+<div class="balance-value" id="depositBalance">$0.00</div>
+</div>
+</section>
+
+<section class="section">
+<h2 class="section-title">01. Select Payment Method</h2>
+<div class="coin-list">
+<div class="coin-option">
+<input type="radio" name="coin" id="coinUSDT" value="USDT" checked>
+<label class="coin-label" for="coinUSDT">
+<div class="coin-head">
+<div class="coin-icon">₮</div>
+<div><div class="coin-name">USDT</div><div class="coin-network">TRC20 Network</div></div>
+</div>
+<div class="coin-description">Tether USD</div>
+</label>
+</div>
+<div class="coin-option">
+<input type="radio" name="coin" id="coinLTC" value="LTC">
+<label class="coin-label" for="coinLTC">
+<div class="coin-head">
+<div class="coin-icon">Ł</div>
+<div><div class="coin-name">Litecoin</div><div class="coin-network">Litecoin Network</div></div>
+</div>
+<div class="coin-description">LTC Cryptocurrency</div>
+</label>
+</div>
+</div>
+
+<div id="addressUSDT" class="address-box">
+<div class="address-top"><div class="address-title">USDT Deposit Address</div><span class="network-badge">TRC20</span></div>
+<div class="address-value" id="usdtAddress">TCdABfh7ST6xeefAavhqduHH7h9K6TAj41</div>
+<button class="copy-btn" type="button" onclick="copyAddress('usdtAddress')">📋 Copy Address</button>
+</div>
+
+<div id="addressLTC" class="address-box" style="display:none">
+<div class="address-top"><div class="address-title">Litecoin Deposit Address</div><span class="network-badge">LTC</span></div>
+<div class="address-value" id="ltcAddress">ltc1qm9u636mcsvuwcy2anar3rl72vuktuslvss342q</div>
+<button class="copy-btn" type="button" onclick="copyAddress('ltcAddress')">📋 Copy Address</button>
+</div>
+
+<div class="warning">
+⚠️ Send only the selected cryptocurrency through the correct network.
+Sending funds through a different network may result in permanent loss.
+</div>
+</section>
+
+<section class="section">
+<h2 class="section-title">02. Submit Deposit Details</h2>
+<div id="message" class="message"></div>
+<form id="depositForm">
+<div class="field">
+<label for="usdAmount">Deposit Amount (USD)</label>
+<div class="input-wrap">
+<input type="number" id="usdAmount" min="1" max="100000" step="0.01" placeholder="Enter USD value" required>
+<span class="suffix">USD</span>
+</div>
+<div class="help">
+Enter the USD value of the crypto you sent. For USDT, 1 USDT is approximately $1. For LTC, enter its USD equivalent at the time of payment.
+</div>
+</div>
+<div class="field">
+<label for="txid">Transaction ID (TXID)</label>
+<div class="input-wrap">
+<input type="text" id="txid" maxlength="150" placeholder="Enter your transaction ID" required>
+</div>
+<div class="help">Copy the transaction ID from your crypto wallet after sending the payment.</div>
+</div>
+<div class="warning" style="margin-bottom:17px">
+Please check the deposit address, network, USD amount and TXID carefully before submitting.
+</div>
+<button type="submit" class="submit-btn" id="submitBtn">SUBMIT DEPOSIT REQUEST</button>
+</form>
+</section>
+
+<section class="section">
+<h2 class="section-title">03. Deposit History</h2>
+<div id="historyList"><div class="loading">Loading deposit history...</div></div>
+</section>
+
+</main>
+
+<nav class="bottom-nav" aria-label="Bottom navigation">
+<a href="dashboard.html">
+<svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"></path></svg>
+<span>Home</span>
+</a>
+<a href="tasks.html">
+<svg viewBox="0 0 24 24"><path d="M9 5h11M9 12h11M9 19h11"></path><path d="m3 5 1 1 2-2M3 12l1 1 2-2M3 19l1 1 2-2"></path></svg>
+<span>My Tasks</span>
+</a>
+<a href="wallet.html">
+<svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="15" rx="3"></rect><path d="M2 9h20M16 15h2"></path></svg>
+<span>Wallet</span>
+</a>
+<a href="watch-ads.html">
+<svg viewBox="0 0 24 24"><path d="m9 6 10 6-10 6z"></path><rect x="3" y="3" width="18" height="18" rx="3"></rect></svg>
+<span>PTC</span>
+</a>
+<a href="account.html">
+<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 3-7 8-7s8 3 8 7"></path></svg>
+<span>Account</span>
+</a>
+</nav>
+
+<footer class="footer">
+© 2026 CASHORA. All Rights Reserved.
+</footer>
+
+<script>
+"use strict";
+
+/* SUPABASE CONFIGURATION */
+const SUPABASE_URL = "https://zsitqabyplglcppvuetj.supabase.co";
+const SUPABASE_KEY = "sb_publishable_NbGpP3kHSfLH9Yqjd_EgDw_mITmJJ_Z";
+const ADMIN_EMAIL = "earninghubadmin@gmail.com";
+
+const supabaseClient = window.supabase.createClient(
+SUPABASE_URL,
+SUPABASE_KEY,
+{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}
+);
+
+let currentUser = null;
+
+const USDT_ADDRESS = "TCdABfh7ST6xeefAavhqduHH7h9K6TAj41";
+const LTC_ADDRESS = "ltc1qm9u636mcsvuwcy2anar3rl72vuktuslvss342q";
+
+/* SIDEBAR */
+function toggleMenu(){
+const isOpen=!document.body.classList.contains("menu-open");
+if(isOpen)document.body.classList.add("menu-open");
+else closeMenu();
+
+const toggle=document.getElementById("menuToggle");
+if(toggle){
+toggle.classList.toggle("open",isOpen);
+toggle.setAttribute("aria-expanded",String(isOpen));
+toggle.setAttribute("aria-label",isOpen?"Close Menu":"Open Menu");
+}
+}
+
+function closeMenu(){
+document.body.classList.remove("menu-open");
+const toggle=document.getElementById("menuToggle");
+if(toggle){
+toggle.classList.remove("open");
+toggle.setAttribute("aria-expanded","false");
+toggle.setAttribute("aria-label","Open Menu");
+}
+}
+
+document.addEventListener("keydown",event=>{
+if(event.key==="Escape")closeMenu();
+});
+
+document.querySelectorAll(".sidebar .menu-link[href]").forEach(link=>{
+link.addEventListener("click",closeMenu);
+});
+
+/* LOGOUT */
+async function logoutUser(){
+closeMenu();
+try{
+await supabaseClient.auth.signOut();
+}catch(error){
+console.error("Logout error:",error);
+}finally{
+window.location.replace("index.html");
+}
+}
+
+/* MONEY */
+function money(value){
+return "$" + Number(value || 0).toLocaleString("en-US",{
+minimumFractionDigits:2,
+maximumFractionDigits:2
+});
+}
+
+function showMessage(type,message){
+const box=document.getElementById("message");
+box.className="message "+type;
+box.textContent=message;
+box.scrollIntoView({behavior:"smooth",block:"center"});
+}
+
+function clearMessage(){
+const box=document.getElementById("message");
+box.className="message";
+box.textContent="";
+}
+
+function escapeHTML(value){
+return String(value ?? "").replace(/[&<>"']/g,function(char){
+return {
+"&":"&amp;",
+"<":"&lt;",
+">":"&gt;",
+'"':"&quot;",
+"'":"&#039;"
+}[char];
+});
+}
+
+/* ADMIN MENU VISIBILITY */
+async function loadAdminMenu(){
+if(!currentUser)return;
+
+const {data,error}=await supabaseClient
+.from("profiles")
+.select("is_admin")
+.eq("id",currentUser.id)
+.maybeSingle();
+
+if(error)console.warn("Admin status check:",error);
+
+const isAdmin=data?.is_admin===true ||
+String(currentUser.email||"").toLowerCase()===ADMIN_EMAIL.toLowerCase();
+
+const adminMenu=document.getElementById("adminAdSlotsMenu");
+if(adminMenu)adminMenu.classList.toggle("show",isAdmin);
+}
+
+/* NOTIFICATION DOT */
+async function loadNotificationCount(){
+if(!currentUser)return;
+
+const {count,error}=await supabaseClient
+.from("notifications")
+.select("id",{count:"exact",head:true})
+.eq("user_id",currentUser.id)
+.eq("is_read",false);
+
+if(error){
+console.warn("Notification count unavailable:",error);
+return;
+}
+
+const dot=document.getElementById("notificationDot");
+if(dot)dot.classList.toggle("show",Number(count)>0);
+}
+
+/* PAYMENT METHOD */
+function getSelectedCoin(){
+return document.querySelector('input[name="coin"]:checked').value;
+}
+
+function updatePaymentMethod(){
+const coin=getSelectedCoin();
+
+document.getElementById("addressUSDT").style.display =
+coin==="USDT" ? "block" : "none";
+
+document.getElementById("addressLTC").style.display =
+coin==="LTC" ? "block" : "none";
+}
+
+document.querySelectorAll('input[name="coin"]').forEach(input=>{
+input.addEventListener("change",updatePaymentMethod);
+});
+
+/* COPY ADDRESS */
+async function copyAddress(elementId){
+const value=document.getElementById(elementId).textContent;
+
+try{
+await navigator.clipboard.writeText(value);
+alert("Deposit address copied!");
+}catch(error){
+const temp=document.createElement("textarea");
+temp.value=value;
+document.body.appendChild(temp);
+temp.select();
+document.execCommand("copy");
+temp.remove();
+alert("Deposit address copied!");
+}
+}
+
+/* DEPOSIT BALANCE */
+async function loadDepositBalance(){
+const {data,error}=await supabaseClient
+.from("deposit_wallets")
+.select("balance_usd")
+.eq("user_id",currentUser.id)
+.maybeSingle();
+
+if(error){
+console.error("Deposit balance error:",error);
+document.getElementById("depositBalance").textContent="Unavailable";
+return;
+}
+
+const balance=Math.max(0,Number(data?.balance_usd)||0);
+document.getElementById("depositBalance").textContent=money(balance);
+}
+
+/* DEPOSIT HISTORY */
+async function loadDepositHistory(){
+const history=document.getElementById("historyList");
+history.innerHTML='<div class="loading">Loading deposit history...</div>';
+
+const {data,error}=await supabaseClient
+.from("deposit_requests")
+.select("id,coin,network,amount,status,admin_note,created_at")
+.eq("user_id",currentUser.id)
+.order("created_at",{ascending:false})
+.limit(30);
+
+if(error){
+console.error("Deposit history error:",error);
+history.innerHTML='<div class="empty">Unable to load deposit history. Please refresh the page.</div>';
+return;
+}
+
+if(!data || data.length===0){
+history.innerHTML='<div class="empty">No deposit requests yet.</div>';
+return;
+}
+
+history.innerHTML=data.map(item=>{
+const status=String(item.status||"pending").toLowerCase();
+const safeStatus=["pending","approved","rejected"].includes(status)
+?status:"pending";
+
+const date=item.created_at
+?new Date(item.created_at).toLocaleString()
+:"";
+
+return `
+<div class="history-item">
+<div>
+<div class="history-coin">${escapeHTML(item.coin)} · ${escapeHTML(item.network)}</div>
+<div class="history-date">${escapeHTML(date)}</div>
+${item.admin_note ? `<div class="history-date">Admin note: ${escapeHTML(item.admin_note)}</div>` : ""}
+<span class="status ${safeStatus}">${escapeHTML(status)}</span>
+</div>
+<div class="history-amount">${money(item.amount)}</div>
+</div>
+`;
+}).join("");
+}
+
+/* SUBMIT DEPOSIT */
+async function submitDeposit(event){
+event.preventDefault();
+clearMessage();
+
+const button=document.getElementById("submitBtn");
+const coin=getSelectedCoin();
+const network=coin==="USDT" ? "TRC20" : "Litecoin";
+
+const amount=Number(document.getElementById("usdAmount").value);
+const txid=document.getElementById("txid").value.trim();
+
+if(!Number.isFinite(amount) || amount<1 || amount>100000){
+showMessage("error","Please enter a valid USD amount. Minimum deposit is $1.00.");
+return;
+}
+
+if(!txid || txid.length<8){
+showMessage("error","Please enter a valid transaction ID.");
+return;
+}
+
+const confirmed=confirm(
+"Please confirm your deposit details:\n\n"+
+"Coin: "+coin+"\n"+
+"Network: "+network+"\n"+
+"USD Value: "+money(amount)+"\n"+
+"TXID: "+txid+"\n\n"+
+"Your request will be submitted as PENDING. Continue?"
+);
+
+if(!confirmed)return;
+
+button.disabled=true;
+button.textContent="SUBMITTING...";
+
+try{
+const {data,error}=await supabaseClient
+.from("deposit_requests")
+.insert({
+user_id:currentUser.id,
+coin:coin,
+network:network,
+amount:amount,
+txid:txid,
+proof_url:null,
+status:"pending",
+token_amount:0
+})
+.select("id")
+.single();
+
+if(error)throw error;
+
+document.getElementById("depositForm").reset();
+document.getElementById("coinUSDT").checked=true;
+updatePaymentMethod();
+
+showMessage(
+"success",
+"Your deposit request has been submitted successfully. It is now PENDING and will be credited to your Deposit Balance only after admin approval."
+);
+
+await loadDepositHistory();
+
+}catch(error){
+console.error("Deposit submission error:",error);
+showMessage(
+"error",
+"Could not submit your deposit request. Please check your details and try again. Error: "+(error.message||"Unknown error")
+);
+}finally{
+button.disabled=false;
+button.textContent="SUBMIT DEPOSIT REQUEST";
+}
+}
+
+document.getElementById("depositForm").addEventListener("submit",submitDeposit);
+
+/* INITIALIZATION */
+async function initializePage(){
+const {data:{session},error}=await supabaseClient.auth.getSession();
+
+if(error){
+showMessage("error","Unable to verify your login. Please try again.");
+return;
+}
+
+if(!session){
+alert("Please login to your CASHORA account first.");
+window.location.href="login.html";
+return;
+}
+
+currentUser=session.user;
+
+await Promise.allSettled([
+loadDepositBalance(),
+loadDepositHistory(),
+loadAdminMenu(),
+loadNotificationCount()
+]);
+
+/* REFRESH DEPOSIT DATA */
+supabaseClient
+.channel("cashora-deposit-page-"+currentUser.id)
+.on("postgres_changes",{
+event:"*",
+schema:"public",
+table:"deposit_wallets",
+filter:"user_id=eq."+currentUser.id
+},()=>{
+loadDepositBalance();
+})
+.on("postgres_changes",{
+event:"*",
+schema:"public",
+table:"deposit_requests",
+filter:"user_id=eq."+currentUser.id
+},()=>{
+loadDepositHistory();
+})
+.on("postgres_changes",{
+event:"*",
+schema:"public",
+table:"notifications",
+filter:"user_id=eq."+currentUser.id
+},()=>{
+loadNotificationCount();
+})
+.on("postgres_changes",{
+event:"*",
+schema:"public",
+table:"profiles",
+filter:"id=eq."+currentUser.id
+},()=>{
+loadAdminMenu();
+})
+.subscribe();
+}
+
+initializePage();
+</script>
+
+</body>
+</html>
