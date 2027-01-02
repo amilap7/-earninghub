@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="theme-color" content="#080506">
+<title>CASHORA - Daily Streak</title>
+<link rel="icon" href="./logo.PNG">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root{
+--bg:#080506;
+--panel:#14090b;
+--panel2:#1d0c0f;
+--red:#ed1c24;
+--red2:#ff454d;
+--redTint:rgba(237,28,36,.13);
+--text:#fff;
+--muted:#b8a7a9;
+--border:rgba(255,55,65,.2);
+--green:#38d996;
+--gold:#f6c453;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+font-family:Arial,Helvetica,sans-serif;
+color:var(--text);
+min-height:100vh;
+padding-bottom:90px;
+background:
+radial-gradient(ellipse at 50% -12%,rgba(190,15,25,.25),transparent 55%),
+radial-gradient(ellipse at 100% 45%,rgba(100,0,12,.10),transparent 45%),
+var(--bg);
+}
+body.menu-open{overflow:hidden}
+button,input,select{font:inherit}
+button,a{-webkit-tap-highlight-color:transparent}
+a{color:inherit;text-decoration:none}
+button{cursor:pointer}
+.container{width:min(1160px,100%);margin:auto;padding:0 16px}
+
+/* HEADER - DASHBOARD DESIGN */
+.topbar{
+position:sticky;top:0;z-index:100;
+background:rgba(8,4,5,.96);
+backdrop-filter:blur(16px);
+border-bottom:1px solid var(--border);
+box-shadow:0 5px 25px rgba(0,0,0,.25)
+}
+.topbar-inner{
+min-height:96px;
+display:flex;
+align-items:center;
+justify-content:space-between;
+gap:12px
+}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand img{
+width:76px;height:76px;object-fit:contain;
+filter:drop-shadow(0 0 14px rgba(237,28,36,.28))
+}
+.brand-name{font-size:25px;font-weight:900;letter-spacing:1px;white-space:nowrap}
+.brand-name .cash{color:#fff}
+.brand-name .ora{color:#ed1c24}
+.header-actions{display:flex;align-items:center;gap:10px}
+.notification-link{
+width:45px;height:45px;position:relative;
+display:grid;place-items:center;
+border:1px solid rgba(255,255,255,.35);
+border-radius:13px;
+background:linear-gradient(145deg,#292929,#111111);
+color:#ffffff;transition:.2s
+}
+.notification-link:hover{
+border-color:#ffffff;
+box-shadow:0 0 20px rgba(255,255,255,.2)
+}
+.notification-link svg{
+width:23px;height:23px;fill:none;stroke:currentColor;
+stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round
+}
+.notification-dot{
+position:absolute;top:8px;right:8px;
+width:8px;height:8px;border-radius:50%;
+background:#ff454b;border:1px solid #080506;
+display:none;box-shadow:0 0 8px #ff454b
+}
+.notification-dot.show{display:block}
+.menu-toggle{
+width:45px;height:45px;
+border:1px solid rgba(255,55,65,.4);
+border-radius:13px;
+background:linear-gradient(145deg,#291014,#110709);
+display:flex;flex-direction:column;justify-content:center;
+align-items:center;gap:5px;
+box-shadow:0 0 18px rgba(237,28,36,.12);
+transition:.2s
+}
+.menu-toggle span{
+width:21px;height:2px;background:#ff454b;
+border-radius:5px;transition:.25s
+}
+.menu-toggle:hover{border-color:#ff454b;box-shadow:0 0 20px rgba(237,28,36,.25)}
+.menu-toggle.open span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.menu-toggle.open span:nth-child(2){opacity:0}
+.menu-toggle.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+
+/* SIDEBAR - EXACT DASHBOARD MENU */
+.sidebar-overlay{
+position:fixed;inset:0;background:rgba(0,0,0,.7);
+z-index:2000;opacity:0;visibility:hidden;transition:.25s
+}
+.sidebar{
+position:fixed;top:0;left:0;width:285px;max-width:82%;
+height:100dvh;overflow-y:auto;
+background:linear-gradient(160deg,#1b0b11,#090909 75%);
+border-right:1px solid #4a1725;
+z-index:2001;transform:translateX(-105%);
+transition:transform .3s ease;padding:18px 15px 25px;
+}
+body.menu-open .sidebar{transform:translateX(0)}
+body.menu-open .sidebar-overlay{opacity:1;visibility:visible}
+.sidebar-head{
+display:flex;align-items:center;justify-content:space-between;
+padding-bottom:17px;border-bottom:1px solid var(--border);
+}
+.sidebar-brand{display:flex;align-items:center;min-width:0}
+.sidebar-brand img{
+width:145px;height:65px;object-fit:contain;
+object-position:left center;
+filter:drop-shadow(0 0 12px rgba(237,28,36,.25));
+}
+.close-menu{
+width:38px;height:38px;flex-shrink:0;
+border:1px solid var(--border);border-radius:10px;
+color:#fff;background:var(--panel2);font-size:24px;
+}
+.menu-group{margin-top:22px}
+.menu-label{
+font-size:11px;font-weight:800;letter-spacing:1.2px;
+color:#e36a72;margin:0 0 9px 10px;
+}
+.sidebar .menu-link{
+width:100%;display:flex;align-items:center;gap:12px;
+min-height:48px;padding:10px 12px;border-radius:11px;
+color:#e8dfe0;font-size:14px;font-weight:600;
+margin-bottom:5px;border-left:3px solid transparent;
+background:transparent;text-align:left;transition:.2s;
+}
+.sidebar .menu-link svg{
+width:19px;height:19px;stroke:#c7b9bb;fill:none;
+stroke-width:1.8;flex-shrink:0;
+}
+.sidebar .menu-link:hover,.sidebar .menu-link.active{
+background:var(--redTint);border-left-color:var(--red);color:#fff;
+}
+.sidebar .menu-link:hover svg,.sidebar .menu-link.active svg{stroke:var(--red2)}
+.sidebar-actions{margin-top:22px}
+.sidebar .menu-link.logout{
+width:100%;display:flex;align-items:center;gap:12px;
+min-height:48px;padding:10px 12px;
+border:1px solid rgba(237,28,36,.25);border-radius:11px;
+background:rgba(237,28,36,.1);color:#ff777d;
+font-size:14px;font-weight:bold;cursor:pointer;
+}
+.sidebar .menu-link.logout svg{
+width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;
+}
+.admin-only{display:none}
+.admin-only.show{display:block}
+
+/* DAILY STREAK PAGE */
+.page{padding-top:24px}
+.page-heading{
+display:flex;align-items:center;justify-content:space-between;
+gap:12px;margin-bottom:20px
+}
+.page-heading h1{font-size:clamp(22px,4vw,30px);margin-bottom:7px}
+.page-heading p{color:var(--muted);font-size:13px}
+.member-badge{
+display:inline-flex;align-items:center;gap:6px;
+border:1px solid rgba(237,28,36,.4);
+background:var(--redTint);color:#ff858a;
+border-radius:20px;padding:8px 11px;
+font-size:11px;font-weight:bold;white-space:nowrap
+}
+.hero{
+position:relative;overflow:hidden;
+background:
+radial-gradient(circle at 90% 5%,rgba(255,82,92,.22),transparent 40%),
+linear-gradient(145deg,#3b090e,#17080b 65%,#100608);
+border:1px solid rgba(255,55,65,.4);
+border-radius:20px;padding:28px 18px;
+text-align:center;margin-bottom:18px;
+box-shadow:0 8px 30px #0008,inset 0 1px rgba(255,255,255,.05)
+}
+.flame{
+font-size:55px;margin-bottom:8px;
+filter:drop-shadow(0 0 15px rgba(255,150,50,.35))
+}
+.hero h1{font-size:26px;color:#fff;margin-bottom:8px;letter-spacing:1px}
+.hero p{color:#d6bfc1;font-size:13px;line-height:1.6}
+.streak-number{
+font-size:46px;font-weight:900;color:var(--gold);
+margin:14px 0 3px;
+text-shadow:0 0 20px rgba(246,196,83,.25)
+}
+.small{font-size:12px;color:var(--muted)}
+.hero .small{letter-spacing:1.5px;font-weight:bold}
+
+/* PANELS */
+.panel{
+background:linear-gradient(145deg,rgba(32,13,16,.97),rgba(15,7,9,.98));
+border:1px solid var(--border);
+border-radius:18px;padding:19px;margin-bottom:18px;
+min-width:0;
+box-shadow:0 8px 25px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.025);
+transition:border-color .2s,box-shadow .2s;
+}
+.panel:hover{
+border-color:rgba(255,75,85,.42);
+box-shadow:0 10px 30px rgba(237,28,36,.07);
+}
+.panel-title{
+display:flex;align-items:center;justify-content:space-between;
+gap:10px;margin-bottom:17px
+}
+.panel-title h2{font-size:17px}
+.panel-title p{color:var(--muted);font-size:11px;margin-top:5px;line-height:1.5}
+
+/* REWARD DAYS GRID */
+.days{
+display:grid;
+grid-template-columns:repeat(4,minmax(0,1fr));
+gap:12px
+}
+.day{
+--day-color:#60a5fa;
+--day-bg:#142b48;
+--day-border:rgba(96,165,250,.42);
+position:relative;overflow:hidden;
+background:linear-gradient(145deg,var(--day-bg),#101522);
+border:1px solid var(--day-border);
+border-radius:15px;padding:13px 5px;
+text-align:center;min-height:112px;
+display:flex;flex-direction:column;
+align-items:center;justify-content:center;gap:6px;
+box-shadow:inset 0 1px rgba(255,255,255,.04),0 6px 16px rgba(0,0,0,.18);
+transition:.22s
+}
+.day:nth-child(1){--day-color:#60a5fa;--day-bg:#142b48;--day-border:rgba(96,165,250,.45)}
+.day:nth-child(2){--day-color:#a78bfa;--day-bg:#302044;--day-border:rgba(167,139,250,.45)}
+.day:nth-child(3){--day-color:#35d6a0;--day-bg:#12382f;--day-border:rgba(53,214,160,.45)}
+.day:nth-child(4){--day-color:#f5b94c;--day-bg:#423019;--day-border:rgba(245,185,76,.45)}
+.day:nth-child(5){--day-color:#fb8b61;--day-bg:#482318;--day-border:rgba(251,139,97,.45)}
+.day:nth-child(6){--day-color:#53c5dc;--day-bg:#153541;--day-border:rgba(83,197,220,.45)}
+.day:nth-child(7){--day-color:#ed83d4;--day-bg:#3a1d39;--day-border:rgba(237,131,212,.45)}
+.day .number{font-size:11px;color:#d7dce8;font-weight:bold;letter-spacing:.7px}
+.day .gift{font-size:23px}
+.day .reward{font-size:19px;font-weight:900;color:var(--day-color)}
+.day .unit{font-size:10px;color:#c2c7d1;letter-spacing:.7px}
+.day.active{
+border-color:var(--day-color);
+box-shadow:0 0 0 1px var(--day-color),0 0 18px var(--day-border);
+transform:translateY(-2px)
+}
+.day.active:after{
+content:"TODAY";
+position:absolute;top:5px;right:5px;
+font-size:8px;font-weight:900;letter-spacing:.4px;
+color:#fff;background:var(--red);
+border-radius:5px;padding:3px 5px
+}
+.day.claimed{
+border-color:rgba(56,217,150,.65);
+background:linear-gradient(145deg,#104532,#10271d);
+box-shadow:inset 0 1px rgba(255,255,255,.04)
+}
+.day.claimed .gift{color:#38d996;font-weight:bold}
+.day.claimed .reward{color:#65e6a5}
+
+/* CLAIM PANEL */
+.claim-box{
+text-align:center;
+background:
+radial-gradient(circle at 100% 0,rgba(246,196,83,.17),transparent 45%),
+linear-gradient(145deg,#30240f,#1d170d 55%,#100b08);
+border-color:rgba(246,196,83,.38);
+}
+.claim-box .panel-title{justify-content:center}
+.claim-box .panel-title h2{color:#ffe3a0}
+.claim-reward{
+font-size:clamp(32px,7vw,42px);
+color:#f6c453;font-weight:900;margin:12px 0;
+text-shadow:0 0 18px rgba(246,196,83,.2)
+}
+.claim-box .small{color:#e5d2a4}
+.claim-button{
+width:100%;max-width:420px;
+border:0;border-radius:12px;
+padding:15px;font-size:16px;font-weight:800;
+background:linear-gradient(135deg,#d97706,#f59e0b,#fbbf24);
+color:#211205;cursor:pointer;margin-top:10px;
+box-shadow:0 5px 16px rgba(245,158,11,.2);
+transition:.2s
+}
+.claim-button:hover:not(:disabled){
+transform:translateY(-2px);
+box-shadow:0 8px 22px rgba(245,158,11,.3)
+}
+.claim-button:disabled{
+background:#393033;color:#aaa;cursor:not-allowed;
+box-shadow:none
+}
+.status{
+margin-top:13px;font-size:13px;line-height:1.5;
+color:var(--muted);min-height:20px
+}
+
+/* RULES */
+.rules-panel{
+background:
+radial-gradient(circle at 100% 0,rgba(56,189,248,.14),transparent 45%),
+linear-gradient(145deg,#102b42,#101827 65%,#0b1724);
+border-color:rgba(56,189,248,.35)
+}
+.rules-panel .panel-title h2{color:#b9e9ff}
+.info{
+background:rgba(8,20,34,.55);
+border:1px solid rgba(56,189,248,.25);
+border-radius:12px;padding:14px;
+color:#d7eaf5;font-size:12px;line-height:2
+}
+.notice{
+background:linear-gradient(145deg,#104532,#10271d);
+border:1px solid #267e55;
+border-radius:12px;padding:14px;color:#65e6a5;
+font-size:13px;margin-bottom:16px;display:none;
+line-height:1.6
+}
+.footer{
+text-align:center;color:var(--muted);
+font-size:11px;padding:18px 10px 25px;line-height:1.8
+}
+
+/* BOTTOM NAVIGATION - DASHBOARD DESIGN */
+.bottom-nav{
+position:fixed;left:0;right:0;bottom:0;z-index:900;
+display:flex;justify-content:space-around;align-items:center;
+min-height:68px;
+padding:7px 5px calc(7px + env(safe-area-inset-bottom));
+background:rgba(10,5,7,.97);
+backdrop-filter:blur(14px);
+border-top:1px solid var(--border);
+}
+.bottom-nav a{
+display:flex;flex-direction:column;align-items:center;
+justify-content:center;gap:5px;min-width:55px;
+color:#958588;font-size:10px;font-weight:700;
+}
+.bottom-nav svg{
+width:21px;height:21px;
+stroke:currentColor;fill:none;stroke-width:1.8
+}
+.bottom-nav a:hover,.bottom-nav a.active{color:var(--red2)}
+
+/* TABLET */
+@media(max-width:850px){
+.days{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+}
+
+/* MOBILE */
+@media(max-width:560px){
+.container{padding:0 12px}
+.topbar-inner{min-height:85px}
+.brand img{width:68px;height:68px}
+.brand-name{font-size:22px}
+.menu-toggle,.notification-link{width:41px;height:41px}
+.page{padding-top:18px}
+.page-heading{align-items:flex-start}
+.page-heading h1{font-size:23px}
+.member-badge{padding:7px 8px;font-size:10px}
+.panel{padding:15px;border-radius:15px;margin-bottom:14px}
+.hero{padding:24px 15px;border-radius:17px}
+.hero h1{font-size:24px}
+.streak-number{font-size:42px}
+.days{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.day{min-height:105px;padding:10px 3px;border-radius:12px}
+.day .gift{font-size:21px}
+.day .reward{font-size:17px}
+.day .number{font-size:10px}
+.day .unit{font-size:9px}
+.bottom-nav a{min-width:48px}
+.header-actions{gap:8px}
+}
+
+/* SMALL MOBILE */
+@media(max-width:380px){
+.brand img{width:55px;height:55px}
+.brand-name{font-size:19px}
+.days{gap:7px}
+.day{min-height:95px}
+.day .reward{font-size:15px}
+.day.active:after{font-size:7px;padding:2px 4px}
+}
+</style>
+</head>
+
+<body>
+
+<!-- SIDEBAR OVERLAY -->
+<div class="sidebar-overlay" id="sidebarOverlay"
+onclick="closeMenu()" aria-hidden="true"></div>
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar" aria-label="Dashboard menu">
+
+<div class="sidebar-head">
+<a class="sidebar-brand" href="dashboard.html" onclick="closeMenu()">
+<img src="./logo.png.PNG" alt="CASHORA">
+</a>
+<button class="close-menu" type="button"
+onclick="closeMenu()" aria-label="Close Menu">×</button>
+</div>
+
+<a class="menu-link" href="dashboard.html" onclick="closeMenu()">
+<svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"></path></svg>
+<span>Home</span>
+</a>
+
+<div class="menu-group">
+<p class="menu-label">ACCOUNT</p>
+<a class="menu-link" href="account.html">
+<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 3-7 8-7s8 3 8 7"></path></svg>
+<span>My Account</span>
+</a>
+<a class="menu-link" href="settings.html">
+<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19 13.5a7 7 0 0 0 0-3l2-1.5-2-3.5-2.4 1a8 8 0 0 0-2.6-1.5L13.5 3h-4L9 5a8 8 0 0 0-2.6 1.5L4 5.5 2 9l2 1.5a7 7 0 0 0 0 3L2 15l2 3.5 2.4-1A8 8 0 0 0 9 19l.5 2h4l.5-2a8 8 0 0 0 2.6-1.5l2.4 1 2-3.5z"></path></svg>
+<span>Settings</span>
+</a>
+</div>
+
+<div class="menu-group">
+<p class="menu-label">EARN MONEY</p>
+<a class="menu-link" href="tasks.html">
+<svg viewBox="0 0 24 24"><path d="M9 5h11M9 12h11M9 19h11"></path><path d="m3 5 1 1 2-2M3 12l1 1 2-2M3 19l1 1 2-2"></path></svg>
+<span>My Task</span>
+</a>
+<a class="menu-link" href="watch-ads.html">
+<svg viewBox="0 0 24 24"><path d="m9 6 10 6-10 6z"></path><rect x="3" y="3" width="18" height="18" rx="3"></rect></svg>
+<span>PTC</span>
+</a>
+<a class="menu-link" href="campaigns.html">
+<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 9h10M7 13h7"></path></svg>
+<span>Campaign</span>
+</a>
+<a class="menu-link" href="watch-video.html">
+<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"></rect><path d="m10 8 6 4-6 4z"></path></svg>
+<span>Watch Video</span>
+</a>
+<a class="menu-link" href="visit-site-tasks.html">
+<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><ellipse cx="12" cy="12" rx="4" ry="9"></ellipse><path d="M3 12h18"></path></svg>
+<span>Website Visit</span>
+</a>
+<a class="menu-link" href="faucet.html">
+<svg viewBox="0 0 24 24"><path d="M12 3c-3 4-6 7-6 11a6 6 0 0 0 12 0c0-4-3-7-6-11z"></path><path d="M9 15a3 3 0 0 0 3 3"></path></svg>
+<span>Faucet</span>
+</a>
+</div>
+
+<div class="menu-group">
+<p class="menu-label">WALLET</p>
+<a class="menu-link" href="wallet.html">
+<svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="15" rx="3"></rect><path d="M2 9h20M16 15h2"></path></svg>
+<span>Wallet</span>
+</a>
+<a class="menu-link" href="withdraw.html">
+<svg viewBox="0 0 24 24"><path d="M12 3v18M5 10l7-7 7 7"></path></svg>
+<span>Withdraw</span>
+</a>
+<a class="menu-link" href="deposit.html">
+<svg viewBox="0 0 24 24"><path d="M12 3v18M5 10l7-7 7 7"></path><path d="M4 15v5h16v-5"></path></svg>
+<span>Deposit</span>
+</a>
+</div>
+
+<div class="menu-group">
+<p class="menu-label">REWARDS & REFERRALS</p>
+
+<a class="menu-link" href="spin-win.html">
+<svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"></path><circle cx="12" cy="12" r="9"></circle></svg>
+<span>Spin Win</span>
+</a>
+
+<!-- DAILY STREAK MENU ITEM ADDED -->
+<a class="menu-link active" href="daily-streak.html" onclick="closeMenu()">
+<svg viewBox="0 0 24 24">
+<path d="M12 22a7 7 0 0 0 7-7c0-4-3-6-4-11-1 3-3 4-4 6-1-2-2-3-2-5-2 3-4 6-4 10a7 7 0 0 0 7 7z"></path>
+<path d="M12 22a3 3 0 0 0 3-3c0-2-2-4-3-5-1 2-3 3-3 5a3 3 0 0 0 3 3z"></path>
+</svg>
+<span>Daily Streak</span>
+</a>
+
+<a class="menu-link" href="referral.html">
+<svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M20 8v6M23 11h-6"></path></svg>
+<span>Invited Friend</span>
+</a>
+<a class="menu-link" href="daily-coupon.html">
+<svg viewBox="0 0 24 24"><path d="M3 8h18v12H3z"></path><path d="M12 8v12M3 12h18M12 8c-5 0-5-6-2-6s2 6 2 6zm0 0c5 0 5-6 2-6s2 6 2 6z"></path></svg>
+<span>Daily Coupon</span>
+</a>
+</div>
+
+<div class="menu-group">
+<p class="menu-label">ACTIVITY</p>
+<a class="menu-link" href="transactions.html">
+<svg viewBox="0 0 24 24"><path d="M4 4v6h6M20 20v-6h-6"></path><path d="M5 15a8 8 0 0 0 14 2M19 9A8 8 0 0 0 5 7"></path></svg>
+<span>Transaction History</span>
+</a>
+<a class="menu-link" href="notifications.html">
+<svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg>
+<span>Notifications</span>
+</a>
+</div>
+
+<div class="menu-group admin-only" id="adminAdSlotsMenu">
+<p class="menu-label">ADMIN MANAGEMENT</p>
+<a class="menu-link" href="admin-ad-slots.html" onclick="closeMenu()">
+<svg viewBox="0 0 24 24">
+<rect x="3" y="3" width="18" height="18" rx="3"></rect>
+<path d="M3 9h18M9 21V9M13 13h4M13 17h4"></path>
+</svg>
+<span>Admin Ad Slots</span>
+</a>
+</div>
+
+<div class="sidebar-actions">
+<button class="menu-link logout" type="button" onclick="logoutUser()">
+<svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3"></path><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"></path></svg>
+<span>Logout</span>
+</button>
+</div>
+</aside>
+
+<!-- HEADER -->
+<header class="topbar">
+<div class="container topbar-inner">
+<a class="brand" href="dashboard.html" aria-label="CASHORA Home">
+<img src="./logo.PNG" alt="CASHORA Logo">
+<span class="brand-name"><span class="cash">CASH</span><span class="ora">ORA</span></span>
+</a>
+
+<div class="header-actions">
+<a class="notification-link" href="notifications.html" aria-label="Notifications">
+<svg viewBox="0 0 24 24">
+<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path>
+<path d="M10 21h4"></path>
+</svg>
+<span class="notification-dot" id="notificationDot"></span>
+</a>
+
+<button class="menu-toggle" id="menuToggle" type="button"
+onclick="toggleMenu()" aria-label="Open Menu"
+aria-expanded="false" aria-controls="sidebar">
+<span></span><span></span><span></span>
+</button>
+</div>
+</div>
+</header>
+
+<!-- DAILY STREAK CONTENT -->
+<main class="container page">
+
+<section class="page-heading">
+<div>
+<h1>Daily Streak 🔥</h1>
+<p>Claim your daily rewards and keep your streak alive.</p>
+</div>
+<div class="member-badge">🔥 DAILY REWARDS</div>
+</section>
+
+<section class="hero">
+<div class="flame">🔥</div>
+<h1>DAILY STREAK</h1>
+<p>Login every day and collect your daily rewards!</p>
+<div class="streak-number" id="streakNumber">0</div>
+<div class="small">CURRENT STREAK DAYS</div>
+</section>
+
+<div class="notice" id="successNotice"></div>
+
+<section class="panel">
+<div class="panel-title">
+<div>
+<h2>🏆 Your 7 Days Rewards</h2>
+<p>Complete each day to unlock your rewards.</p>
+</div>
+</div>
+<div class="days" id="daysGrid"></div>
+</section>
+
+<section class="panel claim-box">
+<div class="panel-title">
+<div>
+<h2>🎁 Daily Reward</h2>
+<p>Your next available daily reward</p>
+</div>
+</div>
+<div class="small" id="nextDay">DAY 1 REWARD</div>
+<div class="claim-reward" id="nextReward">5 Tokens</div>
+<button class="claim-button" id="claimBtn"
+onclick="claimReward()" disabled>
+Loading...
+</button>
+<div class="status" id="status"></div>
+</section>
+
+<section class="panel rules-panel">
+<div class="panel-title">
+<div>
+<h2>📌 Daily Streak Rules</h2>
+<p>Important information about your daily rewards.</p>
+</div>
+</div>
+<div class="info">
+• Claim one reward per day.<br>
+• Missing a day resets your streak to Day 1.<br>
+• After Day 7, the cycle starts again from Day 1.<br>
+• Rewards are automatically added to your wallet.<br>
+• Duplicate daily claims are not allowed.
+</div>
+</section>
+
+<div class="footer">
+© 2027 CASHORA. All Rights Reserved.<br>
+Earn • Learn • Grow
+</div>
+
+</main>
+
+<!-- BOTTOM NAVIGATION - EXACT DASHBOARD LINKS -->
+<nav class="bottom-nav" aria-label="Bottom navigation">
+<a href="dashboard.html">
+<svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"></path></svg>
+<span>Home</span>
+</a>
+<a href="tasks.html">
+<svg viewBox="0 0 24 24"><path d="M9 5h11M9 12h11M9 19h11"></path><path d="m3 5 1 1 2-2M3 12l1 1 2-2M3 19l1 1 2-2"></path></svg>
+<span>My Tasks</span>
+</a>
+<a href="wallet.html">
+<svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="15" rx="3"></rect><path d="M2 9h20M16 15h2"></path></svg>
+<span>Wallet</span>
+</a>
+<a href="watch-ads.html">
+<svg viewBox="0 0 24 24"><path d="m9 6 10 6-10 6z"></path><rect x="3" y="3" width="18" height="18" rx="3"></rect></svg>
+<span>PTC</span>
+</a>
+<a href="account.html">
+<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 3-7 8-7s8 3 8 7"></path></svg>
+<span>Account</span>
+</a>
+</nav>
+
+<script>
+"use strict";
+
+/* SUPABASE CONFIGURATION */
+const SUPABASE_URL =
+"https://zsitqabyplglcppvuetj.supabase.co";
+
+const SUPABASE_KEY =
+"sb_publishable_NbGpP3kHSfLH9Yqjd_EgDw_mITmJJ_Z";
+
+const ADMIN_EMAIL = "earninghubadmin@gmail.com";
+
+const db = supabase.createClient(
+SUPABASE_URL,
+SUPABASE_KEY
+);
+
+const rewards = [5,10,15,20,25,30,35];
+
+let currentUser = null;
+let streakData = null;
+let alreadyClaimed = false;
+let currentProfile = null;
+let logoutInProgress = false;
+
+/* SIDEBAR */
+function toggleMenu(){
+const isOpen=!document.body.classList.contains("menu-open");
+
+if(isOpen)document.body.classList.add("menu-open");
+else closeMenu();
+
+const toggle=document.getElementById("menuToggle");
+
+if(toggle){
+toggle.classList.toggle("open",isOpen);
+toggle.setAttribute("aria-expanded",String(isOpen));
+toggle.setAttribute("aria-label",isOpen?"Close Menu":"Open Menu");
+}
+}
+
+function closeMenu(){
+document.body.classList.remove("menu-open");
+
+const toggle=document.getElementById("menuToggle");
+
+if(toggle){
+toggle.classList.remove("open");
+toggle.setAttribute("aria-expanded","false");
+toggle.setAttribute("aria-label","Open Menu");
+}
+}
+
+document.addEventListener("keydown",event=>{
+if(event.key==="Escape")closeMenu();
+});
+
+document.querySelectorAll(".sidebar .menu-link[href]").forEach(link=>{
+link.addEventListener("click",closeMenu);
+});
+
+/* LOGOUT */
+async function logoutUser(){
+if(logoutInProgress)return;
+
+logoutInProgress=true;
+closeMenu();
+
+try{
+await db.auth.signOut();
+}catch(error){
+console.error("Logout error:",error);
+}finally{
+window.location.replace("index.html");
+}
+}
+
+/* SRI LANKA DATE */
+function sriLankaDate(){
+const parts = new Intl.DateTimeFormat("en-CA",{
+timeZone:"Asia/Colombo",
+year:"numeric",
+month:"2-digit",
+day:"2-digit"
+}).formatToParts(new Date());
+
+const get = type => parts.find(p=>p.type===type).value;
+
+return `${get("year")}-${get("month")}-${get("day")}`;
+}
+
+function dateDifference(a,b){
+const first = new Date(a+"T00:00:00Z");
+const second = new Date(b+"T00:00:00Z");
+return Math.round((second-first)/86400000);
+}
+
+function showStatus(message,color){
+const el = document.getElementById("status");
+el.textContent = message;
+el.style.color = color || "#b8a7a9";
+}
+
+/* NOTIFICATION COUNT */
+async function loadNotificationCount(){
+if(!currentUser)return;
+
+const {count,error}=await db
+.from("notifications")
+.select("id",{count:"exact",head:true})
+.eq("user_id",currentUser.id)
+.eq("is_read",false);
+
+if(error){
+console.warn("Notification count unavailable:",error);
+return;
+}
+
+const dot=document.getElementById("notificationDot");
+
+if(dot){
+dot.classList.toggle("show",Number(count)>0);
+}
+}
+
+/* ADMIN MENU VISIBILITY */
+async function loadAdminMenu(){
+if(!currentUser)return;
+
+const {data,error}=await db
+.from("profiles")
+.select("is_admin")
+.eq("id",currentUser.id)
+.maybeSingle();
+
+if(error){
+console.warn("Admin status unavailable:",error);
+return;
+}
+
+currentProfile=data||null;
+
+const isAdmin=
+currentProfile?.is_admin===true ||
+String(currentUser.email||"").toLowerCase()===ADMIN_EMAIL.toLowerCase();
+
+const adminMenu=document.getElementById("adminAdSlotsMenu");
+
+if(adminMenu){
+adminMenu.classList.toggle("show",isAdmin);
+}
+}
+
+/* RENDER 7 DAYS */
+function renderDays(day,claimed){
+const grid = document.getElementById("daysGrid");
+grid.innerHTML = "";
+
+rewards.forEach((reward,index)=>{
+const number = index+1;
+const box = document.createElement("div");
+box.className = "day";
+
+if(number < day || (number === day && claimed)){
+box.classList.add("claimed");
+}
+
+if(number === day && !claimed){
+box.classList.add("active");
+}
+
+const numberEl = document.createElement("div");
+numberEl.className = "number";
+numberEl.textContent = "DAY "+number;
+
+const gift = document.createElement("div");
+gift.className = "gift";
+gift.textContent = number < day || (number===day && claimed)
+? "✓" : "🎁";
+
+const rewardEl = document.createElement("div");
+rewardEl.className = "reward";
+rewardEl.textContent = reward;
+
+const unit = document.createElement("div");
+unit.className = "unit";
+unit.textContent = "TOKENS";
+
+box.append(numberEl,gift,rewardEl,unit);
+grid.appendChild(box);
+});
+}
+
+/* LOAD DAILY STREAK */
+async function loadStreak(){
+const button = document.getElementById("claimBtn");
+
+button.disabled = true;
+button.textContent = "Loading...";
+
+const {data:{user},error:authError} =
+await db.auth.getUser();
+
+if(authError || !user){
+currentUser=null;
+button.textContent = "Login Required";
+showStatus("Please login to your CASHORA account.","#ff454d");
+return;
+}
+
+currentUser = user;
+
+const {data,error} = await db
+.from("daily_streaks")
+.select("current_day,last_claim_date")
+.eq("user_id",user.id)
+.maybeSingle();
+
+if(error){
+button.textContent = "Try Again";
+showStatus("Could not load streak: "+error.message,"#ff454d");
+return;
+}
+
+streakData = data || {
+current_day:0,
+last_claim_date:null
+};
+
+const today = sriLankaDate();
+const lastDate = streakData.last_claim_date;
+const savedDay = streakData.current_day || 0;
+
+alreadyClaimed = lastDate === today;
+
+let activeDay = 0;
+
+if(alreadyClaimed){
+activeDay = savedDay;
+}else if(lastDate && dateDifference(lastDate,today)===1){
+activeDay = savedDay >= 7 ? 1 : savedDay+1;
+}else{
+activeDay = 1;
+}
+
+document.getElementById("streakNumber").textContent =
+alreadyClaimed ? savedDay :
+(lastDate && dateDifference(lastDate,today)===1 ? savedDay : 0);
+
+renderDays(activeDay,alreadyClaimed);
+
+document.getElementById("nextDay").textContent =
+"DAY "+(alreadyClaimed ? savedDay : activeDay)+" REWARD";
+
+document.getElementById("nextReward").textContent =
+rewards[(alreadyClaimed ? savedDay : activeDay)-1]+" Tokens";
+
+if(alreadyClaimed){
+button.disabled = true;
+button.textContent = "✓ Already Claimed Today";
+showStatus("Come back tomorrow for your next reward.","#38d996");
+}else{
+button.disabled = false;
+button.textContent = "🔥 CLAIM REWARD";
+showStatus("Your daily reward is ready!");
+}
+}
+
+/* CLAIM DAILY STREAK REWARD */
+async function claimReward(){
+const button = document.getElementById("claimBtn");
+
+if(!currentUser || alreadyClaimed)return;
+
+button.disabled = true;
+button.textContent = "Processing...";
+
+const {data,error} = await db.rpc("claim_daily_streak");
+
+if(error){
+button.disabled = false;
+button.textContent = "🔥 CLAIM REWARD";
+
+if(error.message.includes("Already claimed today")){
+showStatus("You have already claimed today's reward.","#ff454d");
+await loadStreak();
+return;
+}
+
+showStatus("Claim failed: "+error.message,"#ff454d");
+return;
+}
+
+if(!data || !data.success){
+button.disabled = false;
+button.textContent = "🔥 CLAIM REWARD";
+showStatus("Unable to claim reward. Please try again.","#ff454d");
+return;
+}
+
+alreadyClaimed = true;
+
+document.getElementById("successNotice").style.display = "block";
+document.getElementById("successNotice").textContent =
+"🎉 Congratulations! Day "+data.day+
+" reward of "+data.reward+" Tokens has been added to your wallet!";
+
+showStatus("Reward successfully claimed!","#38d996");
+
+await loadStreak();
+
+document.getElementById("successNotice").style.display = "block";
+document.getElementById("successNotice").textContent =
+"🎉 Day "+data.day+" completed! "+data.reward+
+" Tokens added to your wallet.";
+}
+
+/* AUTH STATE */
+db.auth.onAuthStateChange((event,session)=>{
+if(event==="SIGNED_OUT"){
+currentUser = null;
+
+document.getElementById("claimBtn").disabled = true;
+document.getElementById("claimBtn").textContent = "Login Required";
+
+showStatus("Please login to continue.","#ff454d");
+
+if(!logoutInProgress){
+window.location.replace("index.html");
+}
+}
+});
+
+/* INITIALIZATION */
+async function initializeDailyStreak(){
+await loadStreak();
+
+if(currentUser){
+await Promise.all([
+loadNotificationCount(),
+loadAdminMenu()
+]);
+}
+}
+
+initializeDailyStreak();
+</script>
+
+</body>
+</html>
