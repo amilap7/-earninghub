@@ -1,0 +1,1030 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#08080b">
+<title>CASHORA - Reward Marketplace</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root{
+ --bg:#08080b;
+ --panel:#121216;
+ --panel2:#19191f;
+ --red:#ed1c24;
+ --red2:#ff454d;
+ --gold:#f6c453;
+ --text:#fff;
+ --muted:#9999a5;
+ --green:#36d399;
+ --border:#292930;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+ background:var(--bg);
+ color:var(--text);
+ font-family:Arial,Helvetica,sans-serif;
+ min-height:100vh;
+ padding-bottom:85px;
+}
+button,input{font:inherit}
+button{cursor:pointer}
+a{text-decoration:none;color:inherit}
+
+.topbar{
+ height:76px;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ padding:0 18px;
+ background:#101014;
+ border-bottom:1px solid var(--border);
+ position:sticky;
+ top:0;
+ z-index:50;
+}
+.brand{
+ display:flex;
+ align-items:center;
+ gap:10px;
+ font-size:21px;
+ font-weight:900;
+ letter-spacing:.5px;
+}
+.brand img{
+ width:43px;height:43px;
+ object-fit:contain;
+}
+.brand span{color:var(--red2)}
+.menu-btn{
+ width:42px;height:42px;
+ border:1px solid var(--border);
+ border-radius:12px;
+ background:var(--panel2);
+ color:white;
+ font-size:23px;
+}
+.page{
+ width:100%;
+ max-width:1100px;
+ margin:auto;
+ padding:20px 15px;
+}
+.hero{
+ background:linear-gradient(135deg,#29090d,#141014 60%,#1c1114);
+ border:1px solid #542027;
+ border-radius:20px;
+ padding:25px 20px;
+ position:relative;
+ overflow:hidden;
+}
+.hero:after{
+ content:"";
+ position:absolute;
+ width:180px;height:180px;
+ right:-65px;top:-75px;
+ background:#ed1c24;
+ opacity:.12;
+ filter:blur(35px);
+ border-radius:50%;
+}
+.hero h1{
+ font-size:27px;
+ font-weight:900;
+ margin-bottom:10px;
+}
+.hero h1 span{color:var(--red2)}
+.hero p{
+ color:#c4b9bb;
+ font-size:14px;
+ line-height:1.6;
+ max-width:570px;
+}
+.hero-actions{
+ display:flex;
+ flex-wrap:wrap;
+ gap:10px;
+ margin-top:20px;
+}
+.btn{
+ border:0;
+ border-radius:11px;
+ padding:12px 17px;
+ font-weight:800;
+ font-size:13px;
+}
+.btn-red{
+ background:var(--red);
+ color:white;
+}
+.btn-red:disabled{
+ opacity:.5;
+ cursor:not-allowed;
+}
+.btn-dark{
+ background:#24242b;
+ color:white;
+ border:1px solid #393941;
+}
+.stats{
+ display:grid;
+ grid-template-columns:repeat(3,1fr);
+ gap:10px;
+ margin:17px 0 24px;
+}
+.stat{
+ background:var(--panel);
+ border:1px solid var(--border);
+ border-radius:14px;
+ padding:15px 12px;
+}
+.stat small{
+ display:block;
+ color:var(--muted);
+ font-size:11px;
+ margin-bottom:8px;
+}
+.stat strong{
+ font-size:21px;
+ color:white;
+}
+.stat strong.red{color:var(--red2)}
+.section-head{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:10px;
+ margin-bottom:14px;
+}
+.section-head h2{
+ font-size:19px;
+ font-weight:900;
+}
+.section-head span{
+ font-size:12px;
+ color:var(--muted);
+}
+.toolbar{
+ display:flex;
+ gap:10px;
+ margin-bottom:16px;
+}
+.search{
+ flex:1;
+ min-width:0;
+ background:var(--panel);
+ border:1px solid var(--border);
+ border-radius:11px;
+ color:white;
+ padding:12px;
+ outline:none;
+}
+.search:focus{border-color:var(--red)}
+.refresh{
+ background:var(--panel2);
+ border:1px solid var(--border);
+ color:white;
+ padding:0 14px;
+ border-radius:11px;
+}
+.jobs{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:14px;
+}
+.job-card{
+ background:var(--panel);
+ border:1px solid var(--border);
+ border-radius:16px;
+ padding:17px;
+ transition:.2s;
+ min-width:0;
+}
+.job-card:hover{
+ border-color:#713039;
+ transform:translateY(-2px);
+}
+.job-top{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:8px;
+ margin-bottom:13px;
+}
+.status{
+ background:#123b2d;
+ color:var(--green);
+ padding:6px 9px;
+ border-radius:20px;
+ font-size:10px;
+ font-weight:800;
+ text-transform:uppercase;
+}
+.job-id{
+ color:#777783;
+ font-size:10px;
+}
+.job-card h3{
+ font-size:16px;
+ line-height:1.4;
+ margin-bottom:8px;
+ overflow-wrap:anywhere;
+}
+.job-desc{
+ color:#aaaab4;
+ font-size:12px;
+ line-height:1.6;
+ min-height:39px;
+ margin-bottom:14px;
+ overflow-wrap:anywhere;
+}
+.job-info{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:9px;
+ margin-bottom:15px;
+}
+.info{
+ background:#1a1a20;
+ border-radius:10px;
+ padding:10px;
+}
+.info small{
+ display:block;
+ color:var(--muted);
+ font-size:10px;
+ margin-bottom:6px;
+}
+.info strong{
+ font-size:15px;
+}
+.reward{color:var(--gold)}
+.job-bottom{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:8px;
+}
+.remaining{
+ color:var(--muted);
+ font-size:11px;
+}
+.view-btn{
+ background:#291115;
+ border:1px solid #66232b;
+ color:#ff7379;
+ padding:10px 13px;
+ border-radius:9px;
+ font-weight:800;
+ font-size:11px;
+}
+.empty,.loading,.error{
+ background:var(--panel);
+ border:1px solid var(--border);
+ border-radius:15px;
+ padding:30px 18px;
+ text-align:center;
+ color:var(--muted);
+ line-height:1.7;
+ grid-column:1/-1;
+}
+.empty-icon{font-size:34px;margin-bottom:10px}
+.error{color:#ff858a}
+.footer-note{
+ text-align:center;
+ color:#666672;
+ font-size:11px;
+ margin-top:25px;
+ line-height:1.6;
+}
+
+/* Sidebar */
+.sidebar-overlay{
+ position:fixed;
+ inset:0;
+ background:#000b;
+ z-index:80;
+ display:none;
+}
+.sidebar{
+ position:fixed;
+ right:0;top:0;
+ height:100%;
+ width:280px;
+ max-width:85%;
+ background:#111115;
+ border-left:1px solid var(--border);
+ z-index:90;
+ padding:20px;
+ transform:translateX(105%);
+ transition:.25s;
+ overflow-y:auto;
+}
+.sidebar.open{transform:translateX(0)}
+.sidebar-overlay.show{display:block}
+.side-head{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ margin-bottom:25px;
+}
+.side-head strong{font-size:19px}
+.close-side{
+ background:#25252c;
+ color:white;
+ border:0;
+ border-radius:9px;
+ width:36px;height:36px;
+ font-size:20px;
+}
+.side-link{
+ display:block;
+ padding:14px;
+ border-radius:10px;
+ color:#ddd;
+ margin-bottom:6px;
+ font-size:14px;
+}
+.side-link:hover,.side-link.active{
+ background:#321217;
+ color:#ff6269;
+}
+.side-divider{
+ border:0;
+ border-top:1px solid var(--border);
+ margin:13px 0;
+}
+
+/* Modal */
+.modal-bg{
+ position:fixed;
+ inset:0;
+ z-index:100;
+ background:#000c;
+ display:none;
+ align-items:center;
+ justify-content:center;
+ padding:15px;
+}
+.modal-bg.show{display:flex}
+.modal{
+ width:100%;
+ max-width:510px;
+ max-height:88vh;
+ overflow-y:auto;
+ background:#151519;
+ border:1px solid #393039;
+ border-radius:18px;
+ padding:20px;
+}
+.modal-head{
+ display:flex;
+ justify-content:space-between;
+ gap:10px;
+ align-items:center;
+ margin-bottom:18px;
+}
+.modal-head h2{font-size:19px}
+.modal-close{
+ width:34px;height:34px;
+ border:0;
+ border-radius:9px;
+ color:white;
+ background:#292930;
+ font-size:20px;
+}
+.modal-title{
+ font-size:21px;
+ margin-bottom:10px;
+ line-height:1.4;
+}
+.modal-text{
+ color:#bbb;
+ font-size:13px;
+ line-height:1.7;
+ white-space:pre-wrap;
+ overflow-wrap:anywhere;
+ margin-bottom:15px;
+}
+.detail-box{
+ background:#202026;
+ border-radius:11px;
+ padding:13px;
+ margin-bottom:10px;
+}
+.detail-box small{
+ display:block;
+ color:var(--muted);
+ font-size:11px;
+ margin-bottom:7px;
+}
+.detail-box p{
+ font-size:13px;
+ line-height:1.6;
+ overflow-wrap:anywhere;
+}
+.modal-actions{
+ display:flex;
+ gap:10px;
+ margin-top:18px;
+}
+.modal-actions button{flex:1}
+.notice{
+ font-size:12px;
+ color:var(--muted);
+ line-height:1.6;
+ margin-top:12px;
+}
+.toast{
+ position:fixed;
+ left:50%;
+ bottom:95px;
+ transform:translate(-50%,20px);
+ opacity:0;
+ pointer-events:none;
+ background:#24242b;
+ color:white;
+ border:1px solid #444;
+ padding:12px 17px;
+ border-radius:11px;
+ z-index:200;
+ font-size:13px;
+ transition:.25s;
+ width:max-content;
+ max-width:90%;
+ text-align:center;
+}
+.toast.show{
+ opacity:1;
+ transform:translate(-50%,0);
+}
+.bottom-nav{
+ position:fixed;
+ bottom:0;left:0;right:0;
+ height:70px;
+ background:#111115;
+ border-top:1px solid var(--border);
+ display:flex;
+ justify-content:space-around;
+ align-items:center;
+ z-index:60;
+ padding-bottom:env(safe-area-inset-bottom);
+}
+.bottom-nav a{
+ color:#888894;
+ font-size:10px;
+ text-align:center;
+ flex:1;
+}
+.bottom-nav a span{
+ display:block;
+ font-size:20px;
+ margin-bottom:4px;
+}
+.bottom-nav a.active{color:#ff555d}
+
+@media(max-width:650px){
+ .topbar{height:68px}
+ .brand{font-size:19px}
+ .page{padding:15px 12px}
+ .hero{padding:22px 17px}
+ .hero h1{font-size:24px}
+ .stats{gap:7px}
+ .stat{padding:12px 9px}
+ .stat strong{font-size:18px}
+ .stat small{font-size:10px}
+ .jobs{grid-template-columns:1fr}
+ .job-card{padding:15px}
+}
+</style>
+</head>
+
+<body>
+
+<header class="topbar">
+ <a href="dashboard.html" class="brand">
+  <img src="./logo.PNG" alt="CASHORA">
+  <div>CASH<span>ORA</span></div>
+ </a>
+ <button class="menu-btn" id="menuBtn" aria-label="Open menu">☰</button>
+</header>
+
+<div class="page">
+
+ <section class="hero">
+  <h1>Reward <span>Marketplace</span></h1>
+  <p>
+   Discover available jobs, complete tasks and earn CASHORA Tokens.
+   Choose a job, follow its instructions and submit your proof.
+  </p>
+  <div class="hero-actions">
+   <button class="btn btn-red" id="browseBtn">Browse Jobs</button>
+   <button class="btn btn-dark" id="myJobsBtn">My Jobs</button>
+  </div>
+ </section>
+
+ <section class="stats">
+  <div class="stat">
+   <small>AVAILABLE JOBS</small>
+   <strong class="red" id="totalJobs">—</strong>
+  </div>
+  <div class="stat">
+   <small>REWARD PER JOB</small>
+   <strong id="rewardRate">1,000</strong>
+  </div>
+  <div class="stat">
+   <small>TOKEN VALUE</small>
+   <strong>$1 = 1K</strong>
+  </div>
+ </section>
+
+ <section id="jobsSection">
+  <div class="section-head">
+   <h2>Available Jobs</h2>
+   <span id="jobCount">Loading...</span>
+  </div>
+
+  <div class="toolbar">
+   <input
+    class="search"
+    id="searchInput"
+    type="search"
+    placeholder="Search jobs..."
+    autocomplete="off"
+   >
+   <button class="refresh" id="refreshBtn">↻</button>
+  </div>
+
+  <div class="jobs" id="jobsList">
+   <div class="loading">Loading available jobs...</div>
+  </div>
+ </section>
+
+ <div class="footer-note">
+  CASHORA Reward Marketplace<br>
+  $1 USD = 1,000 CASHORA Tokens<br>
+  Complete jobs honestly and submit valid proof.
+ </div>
+
+</div>
+
+<!-- Sidebar -->
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<aside class="sidebar" id="sidebar">
+ <div class="side-head">
+  <strong>CASHORA MENU</strong>
+  <button class="close-side" id="closeSide">×</button>
+ </div>
+
+ <a class="side-link" href="dashboard.html">⌂ Dashboard</a>
+ <a class="side-link" href="tasks.html">✓ My Tasks</a>
+ <a class="side-link" href="watch-ads.html">▶ Watch Ads</a>
+ <a class="side-link" href="campaigns.html">◈ Campaigns</a>
+ <a class="side-link active" href="marketplace.html">★ Reward Marketplace</a>
+ <a class="side-link" href="wallet.html">▣ Wallet</a>
+ <a class="side-link" href="deposit.html">＋ Deposit</a>
+ <a class="side-link" href="withdraw.html">↗ Withdraw</a>
+ <a class="side-link" href="transactions.html">↔ Transactions</a>
+ <a class="side-link" href="account.html">♙ Account</a>
+ <hr class="side-divider">
+ <a class="side-link" href="login.html" id="loginLink">Login</a>
+</aside>
+
+<!-- Job Details Modal -->
+<div class="modal-bg" id="jobModal">
+ <div class="modal">
+  <div class="modal-head">
+   <h2>Job Details</h2>
+   <button class="modal-close" id="modalClose">×</button>
+  </div>
+  <div id="modalContent"></div>
+ </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<nav class="bottom-nav">
+ <a href="dashboard.html"><span>⌂</span>Home</a>
+ <a href="tasks.html"><span>✓</span>Tasks</a>
+ <a href="marketplace.html" class="active"><span>★</span>Market</a>
+ <a href="wallet.html"><span>▣</span>Wallet</a>
+ <a href="account.html"><span>♙</span>Account</a>
+</nav>
+
+<script>
+/* SUPABASE CONNECTION */
+const SUPABASE_URL = "https://zsitqabyplglcppvuetj.supabase.co";
+const SUPABASE_KEY = "sb_publishable_NbGpP3kHSfLH9Yqjd_EgDw_mITmJJ9Y";
+const db = window.supabase.createClient(
+ SUPABASE_URL,
+ SUPABASE_KEY
+);
+
+const TOKENS_PER_USD = 1000;
+
+let currentUser = null;
+let currentProfile = null;
+let allJobs = [];
+let selectedJob = null;
+
+/* ELEMENTS */
+const jobsList = document.getElementById("jobsList");
+const totalJobs = document.getElementById("totalJobs");
+const jobCount = document.getElementById("jobCount");
+const searchInput = document.getElementById("searchInput");
+const jobModal = document.getElementById("jobModal");
+const modalContent = document.getElementById("modalContent");
+
+/* HELPERS */
+function escapeHTML(value){
+ return String(value ?? "").replace(/[&<>"']/g, char => ({
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#039;"
+ })[char]);
+}
+
+function money(value){
+ return "$" + Number(value || 0).toFixed(2);
+}
+
+function tokens(value){
+ return Math.round(Number(value || 0) * TOKENS_PER_USD)
+  .toLocaleString("en-US");
+}
+
+function showToast(message){
+ const toast = document.getElementById("toast");
+ toast.textContent = message;
+ toast.classList.add("show");
+ clearTimeout(window.toastTimer);
+ window.toastTimer = setTimeout(
+  () => toast.classList.remove("show"), 3000
+ );
+}
+
+function closeModal(){
+ jobModal.classList.remove("show");
+ selectedJob = null;
+}
+
+/* AUTHENTICATION */
+async function loadUser(){
+ try{
+  const {data,error} = await db.auth.getUser();
+
+  if(error) throw error;
+
+  currentUser = data.user || null;
+
+  if(!currentUser){
+   document.getElementById("loginLink").textContent = "Login";
+   return;
+  }
+
+  const {data:profile,error:profileError} = await db
+   .from("profiles")
+   .select("id,username,status")
+   .eq("id",currentUser.id)
+   .maybeSingle();
+
+  if(profileError) throw profileError;
+
+  currentProfile = profile;
+
+  document.getElementById("loginLink").textContent =
+   "Logged in: " + (profile?.username || "Account");
+
+ }catch(error){
+  console.error("Auth error:",error);
+ }
+}
+
+/* LOAD AVAILABLE JOBS */
+async function loadJobs(){
+ jobsList.innerHTML =
+  '<div class="loading">Loading available jobs...</div>';
+
+ try{
+  const {data,error} = await db
+   .from("marketplace_jobs")
+   .select(`
+    id,
+    owner_id,
+    title,
+    description,
+    requirements,
+    proof_instructions,
+    reward_usd,
+    workers_limit,
+    workers_claimed,
+    workers_approved,
+    status,
+    created_at
+   `)
+   .eq("status","open")
+   .order("created_at",{ascending:false});
+
+  if(error) throw error;
+
+  allJobs = data || [];
+  renderJobs();
+
+ }catch(error){
+  console.error("Job loading error:",error);
+
+  jobsList.innerHTML =
+   '<div class="error">Unable to load jobs. Please refresh the page and try again.</div>';
+
+  totalJobs.textContent = "0";
+  jobCount.textContent = "Unavailable";
+ }
+}
+
+/* DISPLAY JOBS */
+function renderJobs(){
+ const keyword = searchInput.value.trim().toLowerCase();
+
+ const filtered = allJobs.filter(job =>
+  String(job.title || "").toLowerCase().includes(keyword) ||
+  String(job.description || "").toLowerCase().includes(keyword)
+ );
+
+ totalJobs.textContent = allJobs.length;
+ jobCount.textContent = filtered.length + " jobs found";
+
+ if(filtered.length === 0){
+  jobsList.innerHTML = `
+   <div class="empty">
+    <div class="empty-icon">🔍</div>
+    <strong>No Available Jobs</strong>
+    <p>There are no jobs matching your search right now.</p>
+   </div>`;
+  return;
+ }
+
+ jobsList.innerHTML = filtered.map(job => {
+  const remaining = Math.max(
+   0,
+   Number(job.workers_limit) - Number(job.workers_claimed)
+  );
+
+  return `
+   <article class="job-card">
+    <div class="job-top">
+     <span class="status">● OPEN</span>
+     <span class="job-id">JOB #${escapeHTML(job.id.slice(0,8))}</span>
+    </div>
+
+    <h3>${escapeHTML(job.title)}</h3>
+
+    <p class="job-desc">
+     ${escapeHTML(job.description)}
+    </p>
+
+    <div class="job-info">
+     <div class="info">
+      <small>WORKER REWARD</small>
+      <strong class="reward">${money(job.reward_usd)}</strong>
+     </div>
+
+     <div class="info">
+      <small>TOKEN REWARD</small>
+      <strong>${tokens(job.reward_usd)}</strong>
+     </div>
+    </div>
+
+    <div class="job-bottom">
+     <span class="remaining">
+      ${remaining} / ${Number(job.workers_limit)} slots left
+     </span>
+     <button class="view-btn"
+      data-job-id="${escapeHTML(job.id)}">
+      VIEW JOB →
+     </button>
+    </div>
+   </article>`;
+ }).join("");
+
+ jobsList.querySelectorAll("[data-job-id]").forEach(button => {
+  button.addEventListener("click",() => {
+   openJob(button.dataset.jobId);
+  });
+ });
+}
+
+/* OPEN JOB DETAILS */
+function openJob(jobId){
+ const job = allJobs.find(item => item.id === jobId);
+ if(!job) return;
+
+ selectedJob = job;
+
+ const remaining = Math.max(
+  0,
+  Number(job.workers_limit) - Number(job.workers_claimed)
+ );
+
+ const isOwner = currentUser && currentUser.id === job.owner_id;
+ const isActive = currentProfile?.status === "active";
+
+ let actionHTML = "";
+
+ if(isOwner){
+  actionHTML = `
+   <button class="btn btn-dark" style="width:100%" disabled>
+    YOUR JOB
+   </button>`;
+ }else if(!currentUser){
+  actionHTML = `
+   <button class="btn btn-red" style="width:100%"
+    onclick="goToLogin()">
+    LOGIN TO CLAIM
+   </button>`;
+ }else if(!isActive){
+  actionHTML = `
+   <button class="btn btn-dark" style="width:100%" disabled>
+    ACTIVE ACCOUNT REQUIRED
+   </button>`;
+ }else{
+  actionHTML = `
+   <button class="btn btn-red" style="width:100%"
+    id="claimJobBtn" ${remaining <= 0 ? "disabled" : ""}>
+    ${remaining <= 0 ? "NO SLOTS LEFT" : "CLAIM THIS JOB"}
+   </button>`;
+ }
+
+ modalContent.innerHTML = `
+  <h3 class="modal-title">${escapeHTML(job.title)}</h3>
+
+  <div class="detail-box">
+   <small>JOB DESCRIPTION</small>
+   <p>${escapeHTML(job.description)}</p>
+  </div>
+
+  <div class="detail-box">
+   <small>REQUIREMENTS</small>
+   <p>${escapeHTML(job.requirements || "No additional requirements provided.")}</p>
+  </div>
+
+  <div class="detail-box">
+   <small>PROOF INSTRUCTIONS</small>
+   <p>${escapeHTML(job.proof_instructions || "Follow the job requirements and submit your proof.")}</p>
+  </div>
+
+  <div class="detail-box">
+   <small>WORKER REWARD</small>
+   <p style="color:#f6c453;font-size:20px;font-weight:900">
+    ${money(job.reward_usd)}
+   </p>
+   <p>${tokens(job.reward_usd)} CASHORA Tokens</p>
+  </div>
+
+  <div class="detail-box">
+   <small>AVAILABLE WORKER SLOTS</small>
+   <p>${remaining} of ${Number(job.workers_limit)} remaining</p>
+  </div>
+
+  <div class="modal-actions">
+   ${actionHTML}
+  </div>
+
+  <p class="notice">
+   $1 USD = 1,000 CASHORA Tokens. Your reward will be credited
+   to your normal CASHORA Token Wallet after the Job Owner approves
+   your submitted work.
+  </p>
+ `;
+
+ jobModal.classList.add("show");
+
+ const claimButton = document.getElementById("claimJobBtn");
+ if(claimButton){
+  claimButton.addEventListener("click",claimSelectedJob);
+ }
+}
+
+/* CLAIM JOB */
+async function claimSelectedJob(){
+ if(!selectedJob) return;
+
+ if(!currentUser){
+  goToLogin();
+  return;
+ }
+
+ if(currentProfile?.status !== "active"){
+  showToast("Your account must be active to claim jobs.");
+  return;
+ }
+
+ const button = document.getElementById("claimJobBtn");
+ if(!button) return;
+
+ button.disabled = true;
+ button.textContent = "CLAIMING...";
+
+ try{
+  const {data,error} = await db.rpc(
+   "marketplace_claim_job",
+   {p_job_id:selectedJob.id}
+  );
+
+  if(error) throw error;
+
+  const result = Array.isArray(data) ? data[0] : data;
+
+  if(!result || result.success !== true){
+   throw new Error(result?.message || "Unable to claim this job.");
+  }
+
+  closeModal();
+  showToast("Job claimed successfully!");
+  await loadJobs();
+
+ }catch(error){
+  console.error("Claim error:",error);
+  showToast(error.message || "Job claim failed.");
+
+  if(selectedJob){
+   button.disabled = false;
+   button.textContent = "CLAIM THIS JOB";
+  }
+ }
+}
+
+/* LOGIN */
+function goToLogin(){
+ window.location.href = "login.html";
+}
+
+/* SIDEBAR */
+const sidebar = document.getElementById("sidebar");
+const overlay = document.getElementById("sidebarOverlay");
+
+function openSidebar(){
+ sidebar.classList.add("open");
+ overlay.classList.add("show");
+}
+function closeSidebar(){
+ sidebar.classList.remove("open");
+ overlay.classList.remove("show");
+}
+
+document.getElementById("menuBtn").addEventListener("click",openSidebar);
+document.getElementById("closeSide").addEventListener("click",closeSidebar);
+overlay.addEventListener("click",closeSidebar);
+
+/* EVENTS */
+document.getElementById("modalClose")
+ .addEventListener("click",closeModal);
+
+jobModal.addEventListener("click",event => {
+ if(event.target === jobModal) closeModal();
+});
+
+document.getElementById("refreshBtn")
+ .addEventListener("click",loadJobs);
+
+searchInput.addEventListener("input",renderJobs);
+
+document.getElementById("browseBtn")
+ .addEventListener("click",() => {
+  document.getElementById("jobsSection")
+   .scrollIntoView({behavior:"smooth"});
+ });
+
+document.getElementById("myJobsBtn")
+ .addEventListener("click",() => {
+  if(!currentUser){
+   goToLogin();
+   return;
+  }
+  window.location.href = "marketplace-my-jobs.html";
+});
+
+/* AUTH STATE */
+db.auth.onAuthStateChange((event,session) => {
+ if(event === "SIGNED_OUT"){
+  currentUser = null;
+  currentProfile = null;
+ }
+ if(event === "SIGNED_IN"){
+  loadUser();
+ }
+});
+
+/* INITIALIZE */
+(async function init(){
+ await loadUser();
+ await loadJobs();
+})();
+</script>
+
+</body>
+</html>
