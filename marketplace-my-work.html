@@ -1,0 +1,557 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#08080b">
+<title>My Work - CASHORA</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+--bg:#08080b;
+--card:#151519;
+--card2:#1d1d23;
+--red:#ed1c24;
+--red2:#ff454d;
+--gold:#f6c453;
+--green:#36d399;
+--text:#fff;
+--muted:#a4a4ad;
+--border:#303038;
+}
+body{
+background:var(--bg);
+color:var(--text);
+font-family:Arial,sans-serif;
+padding-bottom:85px;
+}
+header{
+height:70px;
+padding:0 17px;
+display:flex;
+align-items:center;
+justify-content:space-between;
+background:#111115;
+border-bottom:1px solid var(--border);
+position:sticky;
+top:0;
+z-index:20;
+}
+.brand{
+font-size:22px;
+font-weight:900;
+color:var(--red);
+letter-spacing:1px;
+}
+.brand span{color:white}
+.header-btn{
+background:var(--card2);
+color:white;
+border:1px solid var(--border);
+padding:9px 13px;
+border-radius:9px;
+text-decoration:none;
+font-size:13px;
+}
+.container{
+width:100%;
+max-width:850px;
+margin:auto;
+padding:20px 14px;
+}
+.page-title{
+font-size:25px;
+font-weight:900;
+margin-bottom:7px;
+}
+.subtitle{
+color:var(--muted);
+font-size:13px;
+line-height:1.6;
+margin-bottom:20px;
+}
+.stats{
+display:grid;
+grid-template-columns:repeat(3,1fr);
+gap:9px;
+margin-bottom:20px;
+}
+.stat{
+background:var(--card);
+border:1px solid var(--border);
+border-radius:13px;
+padding:14px 9px;
+}
+.stat strong{
+display:block;
+font-size:22px;
+margin-bottom:5px;
+}
+.stat small{color:var(--muted);font-size:11px}
+.job-card{
+background:var(--card);
+border:1px solid var(--border);
+border-radius:15px;
+padding:16px;
+margin-bottom:14px;
+}
+.job-top{
+display:flex;
+justify-content:space-between;
+align-items:flex-start;
+gap:10px;
+margin-bottom:12px;
+}
+.job-title{
+font-size:17px;
+font-weight:800;
+line-height:1.4;
+}
+.status{
+font-size:10px;
+font-weight:800;
+padding:6px 9px;
+border-radius:20px;
+white-space:nowrap;
+text-transform:uppercase;
+}
+.claimed{background:#33333b;color:#ddd}
+.submitted{background:#263c66;color:#9fc2ff}
+.approved{background:#123e30;color:var(--green)}
+.rejected{background:#4a2024;color:#ff858b}
+.cancelled{background:#393939;color:#bbb}
+.reward{
+color:var(--gold);
+font-weight:900;
+font-size:20px;
+margin:10px 0;
+}
+.reward small{
+font-size:11px;
+color:var(--muted);
+font-weight:normal;
+}
+.info{
+font-size:13px;
+color:#d2d2d8;
+line-height:1.7;
+margin:8px 0;
+overflow-wrap:anywhere;
+}
+.info b{color:white}
+.instructions{
+background:#211d12;
+border:1px solid #514323;
+padding:12px;
+border-radius:10px;
+font-size:12px;
+color:#f6d88d;
+line-height:1.6;
+margin:12px 0;
+}
+.form-label{
+display:block;
+font-size:12px;
+font-weight:700;
+margin:13px 0 7px;
+}
+textarea,input{
+width:100%;
+background:#0d0d11;
+border:1px solid var(--border);
+border-radius:10px;
+padding:12px;
+color:white;
+font-size:13px;
+outline:none;
+font-family:Arial,sans-serif;
+}
+textarea{min-height:95px;resize:vertical}
+textarea:focus,input:focus{border-color:var(--red)}
+.submit-btn{
+width:100%;
+padding:13px;
+border:0;
+border-radius:10px;
+background:var(--red);
+color:white;
+font-size:14px;
+font-weight:900;
+margin-top:13px;
+cursor:pointer;
+}
+.submit-btn:disabled{opacity:.5;cursor:not-allowed}
+.note{
+font-size:11px;
+color:var(--muted);
+line-height:1.5;
+margin-top:8px;
+}
+.message{
+padding:13px;
+border-radius:10px;
+margin-bottom:15px;
+font-size:13px;
+display:none;
+line-height:1.5;
+}
+.message.error{display:block;background:#401c20;color:#ffb3b7}
+.message.success{display:block;background:#123e30;color:#9af0ce}
+.empty{
+background:var(--card);
+border:1px solid var(--border);
+border-radius:14px;
+padding:35px 18px;
+text-align:center;
+color:var(--muted);
+line-height:1.7;
+}
+.empty a{color:var(--red2);font-weight:bold}
+.bottom-nav{
+position:fixed;
+bottom:0;
+left:0;
+right:0;
+height:67px;
+background:#111115;
+border-top:1px solid var(--border);
+display:flex;
+justify-content:space-around;
+align-items:center;
+z-index:30;
+}
+.bottom-nav a{
+text-decoration:none;
+color:var(--muted);
+font-size:10px;
+text-align:center;
+}
+.bottom-nav a.active{color:var(--red2)}
+.bottom-nav span{display:block;font-size:19px;margin-bottom:4px}
+.loading{text-align:center;color:var(--muted);padding:35px}
+a.proof-link{color:#8bbcff;overflow-wrap:anywhere}
+@media(min-width:650px){
+.container{padding:28px 20px}
+.job-card{padding:20px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<div class="brand">CASH<span>ORA</span></div>
+<a class="header-btn" href="marketplace.html">Marketplace</a>
+</header>
+
+<main class="container">
+<h1 class="page-title">My Work</h1>
+<p class="subtitle">Manage your claimed jobs, submit proof and check your rewards.</p>
+
+<div class="stats">
+<div class="stat">
+<strong id="totalCount">0</strong>
+<small>Total Jobs</small>
+</div>
+<div class="stat">
+<strong id="pendingCount">0</strong>
+<small>In Progress</small>
+</div>
+<div class="stat">
+<strong id="approvedCount">0</strong>
+<small>Approved</small>
+</div>
+</div>
+
+<div id="message" class="message"></div>
+<div id="jobsContainer">
+<div class="loading">Loading your work...</div>
+</div>
+</main>
+
+<nav class="bottom-nav">
+<a href="dashboard.html"><span>⌂</span>Home</a>
+<a href="marketplace.html"><span>▦</span>Jobs</a>
+<a href="marketplace-my-work.html" class="active"><span>✓</span>My Work</a>
+<a href="wallet.html"><span>◈</span>Wallet</a>
+<a href="account.html"><span>♙</span>Account</a>
+</nav>
+
+<script>
+const SUPABASE_URL = "https://zsitqabyplglcppvuetj.supabase.co";
+const SUPABASE_KEY = "sb_publishable_NbGpP3kHSfLH9Yqjd_EgDw_mITmJJ9";
+
+const db = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+let currentUser = null;
+let submissions = [];
+let jobsMap = {};
+
+const container = document.getElementById("jobsContainer");
+const messageBox = document.getElementById("message");
+
+function escapeHTML(value){
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&":"&amp;",
+        "<":"&lt;",
+        ">":"&gt;",
+        '"':"&quot;",
+        "'":"&#039;"
+    })[char]);
+}
+
+function showMessage(message,type){
+    messageBox.className = "message " + type;
+    messageBox.textContent = message;
+    messageBox.style.display = "block";
+    window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function formatDate(value){
+    if(!value) return "Not available";
+    return new Date(value).toLocaleString();
+}
+
+function validUrl(value){
+    try{
+        const url = new URL(value);
+        return url.protocol === "https:" || url.protocol === "http:";
+    }catch(e){
+        return false;
+    }
+}
+
+function statusLabel(status){
+    const labels = {
+        claimed:"In Progress",
+        submitted:"Under Review",
+        approved:"Approved",
+        rejected:"Rejected",
+        cancelled:"Cancelled"
+    };
+    return labels[status] || status;
+}
+
+async function init(){
+    const {data,error} = await db.auth.getUser();
+
+    if(error || !data.user){
+        location.href = "login.html";
+        return;
+    }
+
+    currentUser = data.user;
+    await loadWork();
+}
+
+async function loadWork(){
+    container.innerHTML = '<div class="loading">Loading your work...</div>';
+
+    const {data:rows,error} = await db
+        .from("marketplace_submissions")
+        .select("id,job_id,worker_id,proof_text,proof_url,status,owner_note,claimed_at,submitted_at,reviewed_at")
+        .eq("worker_id",currentUser.id)
+        .order("claimed_at",{ascending:false});
+
+    if(error){
+        container.innerHTML = '<div class="empty">Unable to load your work.<br>Please refresh and try again.</div>';
+        console.error(error);
+        return;
+    }
+
+    submissions = rows || [];
+    jobsMap = {};
+
+    if(submissions.length){
+        const jobIds = [...new Set(submissions.map(item => item.job_id))];
+
+        const {data:jobs,error:jobError} = await db
+            .from("marketplace_jobs")
+            .select("id,owner_id,title,description,requirements,proof_instructions,reward_usd,workers_limit,status")
+            .in("id",jobIds);
+
+        if(jobError){
+            container.innerHTML = '<div class="empty">Unable to load job details. Please try again.</div>';
+            console.error(jobError);
+            return;
+        }
+
+        (jobs || []).forEach(job => {
+            jobsMap[job.id] = job;
+        });
+    }
+
+    renderWork();
+}
+
+function renderWork(){
+    const total = submissions.length;
+    const pending = submissions.filter(s => s.status === "claimed" || s.status === "submitted").length;
+    const approved = submissions.filter(s => s.status === "approved").length;
+
+    document.getElementById("totalCount").textContent = total;
+    document.getElementById("pendingCount").textContent = pending;
+    document.getElementById("approvedCount").textContent = approved;
+
+    if(!total){
+        container.innerHTML = `
+            <div class="empty">
+                <h3 style="color:white;margin-bottom:8px">No Jobs Yet</h3>
+                You haven't claimed any Marketplace jobs.<br>
+                <a href="marketplace.html">Browse Available Jobs</a>
+            </div>`;
+        return;
+    }
+
+    container.innerHTML = submissions.map(sub => {
+        const job = jobsMap[sub.job_id];
+
+        if(!job){
+            return `
+                <div class="job-card">
+                    <div class="job-title">Job details unavailable</div>
+                    <p class="info">Submission ID: ${escapeHTML(sub.id)}</p>
+                    <span class="status cancelled">${escapeHTML(statusLabel(sub.status))}</span>
+                </div>`;
+        }
+
+        const reward = Number(job.reward_usd || 0);
+        const tokens = Math.round(reward * 1000);
+        const statusClass = ["claimed","submitted","approved","rejected","cancelled"].includes(sub.status)
+            ? sub.status : "claimed";
+
+        const proofLink = sub.proof_url && validUrl(sub.proof_url)
+            ? `<p class="info"><b>Your Proof URL:</b><br><a class="proof-link" href="${escapeHTML(sub.proof_url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(sub.proof_url)}</a></p>`
+            : "";
+
+        const proofText = sub.proof_text
+            ? `<p class="info"><b>Your Proof:</b><br>${escapeHTML(sub.proof_text)}</p>`
+            : "";
+
+        const ownerNote = sub.owner_note
+            ? `<div class="instructions"><b>Owner's Note:</b><br>${escapeHTML(sub.owner_note)}</div>`
+            : "";
+
+        const instructions = job.proof_instructions
+            ? `<div class="instructions"><b>Proof Instructions:</b><br>${escapeHTML(job.proof_instructions)}</div>`
+            : "";
+
+        const form = sub.status === "claimed" ? `
+            <form class="proof-form" data-id="${escapeHTML(sub.id)}">
+                <label class="form-label">Proof Text</label>
+                <textarea name="proof_text" maxlength="10000" placeholder="Explain how you completed this job...">${escapeHTML(sub.proof_text || "")}</textarea>
+
+                <label class="form-label">Proof URL (Optional)</label>
+                <input name="proof_url" type="url" maxlength="2048" placeholder="https://example.com/proof">
+
+                <p class="note">Enter Proof Text or a Proof URL. At least one is required.</p>
+                <button class="submit-btn" type="submit">Submit Completed Work</button>
+            </form>` : "";
+
+        const approvedInfo = sub.status === "approved" ? `
+            <div class="instructions">
+                <b>Payment Approved!</b><br>
+                ${tokens.toLocaleString()} CASHORA Tokens have been credited to your normal Token Wallet.
+            </div>` : "";
+
+        const rejectedInfo = sub.status === "rejected" ? `
+            <div class="instructions">
+                Your submission was rejected. This job slot has been released. You cannot claim this same job again.
+            </div>` : "";
+
+        return `
+        <article class="job-card">
+            <div class="job-top">
+                <div class="job-title">${escapeHTML(job.title)}</div>
+                <span class="status ${statusClass}">${escapeHTML(statusLabel(sub.status))}</span>
+            </div>
+
+            <div class="reward">
+                $${reward.toFixed(2)}
+                <small> / ${tokens.toLocaleString()} Tokens</small>
+            </div>
+
+            <p class="info"><b>Description:</b><br>${escapeHTML(job.description)}</p>
+
+            ${job.requirements ? `<p class="info"><b>Requirements:</b><br>${escapeHTML(job.requirements)}</p>` : ""}
+
+            ${instructions}
+
+            <p class="info"><b>Claimed:</b> ${escapeHTML(formatDate(sub.claimed_at))}</p>
+            ${sub.submitted_at ? `<p class="info"><b>Submitted:</b> ${escapeHTML(formatDate(sub.submitted_at))}</p>` : ""}
+            ${sub.reviewed_at ? `<p class="info"><b>Reviewed:</b> ${escapeHTML(formatDate(sub.reviewed_at))}</p>` : ""}
+
+            ${proofText}
+            ${proofLink}
+            ${ownerNote}
+            ${approvedInfo}
+            ${rejectedInfo}
+            ${form}
+        </article>`;
+    }).join("");
+
+    document.querySelectorAll(".proof-form").forEach(form => {
+        form.addEventListener("submit",submitProof);
+    });
+}
+
+async function submitProof(event){
+    event.preventDefault();
+
+    const form = event.currentTarget;
+    const button = form.querySelector("button");
+    const submissionId = form.dataset.id;
+
+    const proofText = form.elements.proof_text.value.trim();
+    const proofUrl = form.elements.proof_url.value.trim();
+
+    if(!proofText && !proofUrl){
+        showMessage("Please enter Proof Text or a Proof URL.","error");
+        return;
+    }
+
+    if(proofUrl && !validUrl(proofUrl)){
+        showMessage("Please enter a valid HTTP or HTTPS Proof URL.","error");
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Submitting...";
+
+    const {data,error} = await db.rpc("marketplace_submit_proof",{
+        p_submission_id: submissionId,
+        p_proof_text: proofText || null,
+        p_proof_url: proofUrl || null
+    });
+
+    if(error){
+        console.error(error);
+        showMessage(error.message || "Proof submission failed. Please try again.","error");
+        button.disabled = false;
+        button.textContent = "Submit Completed Work";
+        return;
+    }
+
+    if(data && data.success === false){
+        showMessage(data.message || "Unable to submit proof.","error");
+        button.disabled = false;
+        button.textContent = "Submit Completed Work";
+        return;
+    }
+
+    showMessage("Your proof has been submitted successfully! The Job Owner can now review it.","success");
+    await loadWork();
+}
+
+init();
+</script>
+
+</body>
+</html>
