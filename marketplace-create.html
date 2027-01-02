@@ -1,0 +1,617 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
+<meta name="theme-color" content="#08080b">
+<title>Create Job - CASHORA Marketplace</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root{
+ --bg:#08080b;--panel:#121216;--panel2:#1b1b21;
+ --red:#ed1c24;--red2:#ff454d;--gold:#f6c453;
+ --green:#36d399;--text:#fff;--muted:#9999a5;
+ --border:#292930;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+ background:var(--bg);color:var(--text);
+ font-family:Arial,Helvetica,sans-serif;
+ min-height:100vh;padding-bottom:85px;
+}
+button,input,textarea{font:inherit}
+button{cursor:pointer}
+a{color:inherit;text-decoration:none}
+.topbar{
+ height:76px;background:#101014;
+ border-bottom:1px solid var(--border);
+ display:flex;align-items:center;justify-content:space-between;
+ padding:0 17px;position:sticky;top:0;z-index:20;
+}
+.brand{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:900}
+.brand img{width:43px;height:43px;object-fit:contain}
+.brand span{color:var(--red2)}
+.menu-btn{
+ width:42px;height:42px;border:1px solid var(--border);
+ background:var(--panel2);color:white;border-radius:12px;font-size:22px;
+}
+.page{max-width:760px;margin:auto;padding:20px 14px}
+.heading{margin-bottom:20px}
+.heading h1{font-size:25px;margin-bottom:8px}
+.heading h1 span{color:var(--red2)}
+.heading p{color:var(--muted);font-size:13px;line-height:1.6}
+.back{
+ display:inline-block;color:#ff666d;font-size:13px;
+ font-weight:bold;margin-bottom:17px;
+}
+.card{
+ background:var(--panel);border:1px solid var(--border);
+ border-radius:17px;padding:18px;margin-bottom:15px;
+}
+.card-title{
+ font-size:15px;font-weight:900;margin-bottom:17px;
+ display:flex;align-items:center;gap:9px;
+}
+.card-title span{color:var(--red2)}
+.field{margin-bottom:16px}
+.field:last-child{margin-bottom:0}
+label{
+ display:block;font-size:12px;font-weight:bold;
+ color:#dedee4;margin-bottom:8px;
+}
+input,textarea{
+ width:100%;background:#1c1c22;
+ border:1px solid #34343d;border-radius:10px;
+ color:white;padding:13px;font-size:13px;outline:none;
+}
+input:focus,textarea:focus{border-color:var(--red2)}
+textarea{min-height:105px;resize:vertical;line-height:1.6}
+input::placeholder,textarea::placeholder{color:#777783}
+.hint{font-size:11px;color:var(--muted);margin-top:7px;line-height:1.5}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.balance{
+ background:linear-gradient(120deg,#201315,#17171c);
+ border:1px solid #54232b;border-radius:14px;
+ padding:16px;margin-bottom:16px;
+ display:flex;justify-content:space-between;gap:12px;align-items:center;
+}
+.balance small{color:var(--muted);font-size:11px;display:block;margin-bottom:7px}
+.balance strong{font-size:23px;color:var(--gold)}
+.balance button{
+ background:#292027;border:1px solid #593039;color:#ff777d;
+ padding:9px 11px;border-radius:9px;font-size:11px;font-weight:bold;
+}
+.calculation{
+ background:#1b1b21;border:1px solid #35353d;
+ border-radius:13px;padding:15px;
+}
+.calc-row{
+ display:flex;justify-content:space-between;gap:10px;
+ padding:9px 0;font-size:12px;color:#c2c2cb;
+}
+.calc-row strong{color:white}
+.calc-row.total{
+ border-top:1px solid #3b3b44;margin-top:7px;padding-top:15px;
+ font-size:15px;font-weight:bold;color:white;
+}
+.calc-row.total strong{color:var(--gold);font-size:21px}
+.fee-note{
+ color:var(--muted);font-size:11px;line-height:1.6;margin-top:12px;
+}
+.publish{
+ width:100%;border:0;background:var(--red);color:white;
+ padding:15px;border-radius:12px;font-size:14px;font-weight:900;
+ margin-top:15px;
+}
+.publish:disabled{opacity:.5;cursor:not-allowed}
+.notice{
+ background:#201d12;border:1px solid #574726;
+ color:#e7d49e;padding:13px;border-radius:11px;
+ font-size:11px;line-height:1.6;margin-top:14px;
+}
+.message{
+ display:none;padding:12px;border-radius:10px;
+ font-size:12px;line-height:1.6;margin-top:13px;
+}
+.message.error{display:block;background:#351519;color:#ff858b;border:1px solid #713039}
+.message.success{display:block;background:#103025;color:#75e8b7;border:1px solid #286c50}
+.loading{color:var(--muted);font-size:12px}
+.sidebar-overlay{
+ position:fixed;inset:0;background:#000b;z-index:50;display:none;
+}
+.sidebar{
+ position:fixed;right:0;top:0;width:280px;max-width:85%;
+ height:100%;background:#111115;border-left:1px solid var(--border);
+ z-index:60;padding:20px;transform:translateX(105%);
+ transition:.25s;overflow-y:auto;
+}
+.sidebar.open{transform:translateX(0)}
+.sidebar-overlay.show{display:block}
+.side-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:23px}
+.side-head button{
+ width:35px;height:35px;border:0;border-radius:9px;
+ background:#292930;color:white;font-size:20px;
+}
+.side-link{display:block;padding:14px;border-radius:10px;margin-bottom:5px;font-size:13px;color:#ddd}
+.side-link.active,.side-link:hover{background:#321217;color:#ff6269}
+.bottom-nav{
+ position:fixed;bottom:0;left:0;right:0;height:70px;
+ background:#111115;border-top:1px solid var(--border);
+ display:flex;align-items:center;justify-content:space-around;z-index:30;
+ padding-bottom:env(safe-area-inset-bottom);
+}
+.bottom-nav a{flex:1;text-align:center;color:#888894;font-size:10px}
+.bottom-nav a span{display:block;font-size:20px;margin-bottom:4px}
+.bottom-nav a.active{color:#ff555d}
+.toast{
+ position:fixed;bottom:90px;left:50%;transform:translate(-50%,15px);
+ opacity:0;pointer-events:none;background:#292930;border:1px solid #444;
+ color:white;padding:12px 17px;border-radius:10px;z-index:100;
+ font-size:12px;transition:.2s;text-align:center;max-width:90%;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:500px){
+ .topbar{height:68px}
+ .grid2{grid-template-columns:1fr}
+ .card{padding:15px}
+ .balance strong{font-size:21px}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+ <a href="dashboard.html" class="brand">
+  <img src="./logo.PNG" alt="CASHORA">
+  <div>CASH<span>ORA</span></div>
+ </a>
+ <button class="menu-btn" id="menuBtn">☰</button>
+</header>
+
+<main class="page">
+ <a class="back" href="marketplace.html">← Back to Marketplace</a>
+
+ <div class="heading">
+  <h1>Create <span>New Job</span></h1>
+  <p>Publish your job and pay workers for completing your requested work.</p>
+ </div>
+
+ <div class="balance">
+  <div>
+   <small>YOUR AVAILABLE DEPOSIT BALANCE</small>
+   <strong id="balance">$0.00</strong>
+   <div class="loading" id="balanceStatus">Checking balance...</div>
+  </div>
+  <button onclick="location.href='deposit.html'">＋ DEPOSIT</button>
+ </div>
+
+ <form id="jobForm">
+
+  <section class="card">
+   <div class="card-title"><span>01</span> Job Information</div>
+
+   <div class="field">
+    <label for="title">JOB TITLE *</label>
+    <input id="title" maxlength="150" minlength="3"
+     placeholder="Example: Follow our Facebook page" required>
+    <div class="hint">Use a clear title that explains the job.</div>
+   </div>
+
+   <div class="field">
+    <label for="description">JOB DESCRIPTION *</label>
+    <textarea id="description" minlength="10"
+     placeholder="Explain what workers need to do..." required></textarea>
+   </div>
+
+   <div class="field">
+    <label for="requirements">WORKER REQUIREMENTS</label>
+    <textarea id="requirements"
+     placeholder="Describe any requirements workers must follow..."></textarea>
+   </div>
+
+   <div class="field">
+    <label for="proof">PROOF INSTRUCTIONS *</label>
+    <textarea id="proof"
+     placeholder="Explain what proof workers must submit..." required></textarea>
+    <div class="hint">Tell workers exactly what evidence you need.</div>
+   </div>
+  </section>
+
+  <section class="card">
+   <div class="card-title"><span>02</span> Worker Payment</div>
+
+   <div class="grid2">
+    <div class="field">
+     <label for="reward">REWARD PER WORKER (USD) *</label>
+     <input id="reward" type="number" min="0.01"
+      max="1000000" step="0.01" value="1.00" required>
+     <div class="hint">Minimum $0.01</div>
+    </div>
+
+    <div class="field">
+     <label for="workers">NUMBER OF WORKERS *</label>
+     <input id="workers" type="number" min="1"
+      max="10000" step="1" value="10" required>
+     <div class="hint">Maximum 10,000 workers</div>
+    </div>
+   </div>
+
+   <div class="calculation">
+    <div class="calc-row">
+     <span>Worker Reward</span>
+     <strong id="unitReward">$1.00</strong>
+    </div>
+    <div class="calc-row">
+     <span>Worker Count</span>
+     <strong id="workerCount">10</strong>
+    </div>
+    <div class="calc-row">
+     <span>Total Worker Rewards</span>
+     <strong id="rewardTotal">$10.00</strong>
+    </div>
+    <div class="calc-row">
+     <span>10% CASHORA Service Fee</span>
+     <strong id="serviceFee">$1.00</strong>
+    </div>
+    <div class="calc-row total">
+     <span>TOTAL PAYMENT</span>
+     <strong id="grandTotal">$11.00</strong>
+    </div>
+    <div class="calc-row">
+     <span>Estimated Tokens per Worker</span>
+     <strong id="tokenReward">1,000</strong>
+    </div>
+   </div>
+
+   <p class="fee-note">
+    The service fee is 10% of the worker reward for each worker.
+    Total rewards and service fee are reserved from your existing
+    CASHORA Deposit Balance when you publish the job.
+   </p>
+  </section>
+
+  <section class="card">
+   <div class="card-title"><span>03</span> Publish Job</div>
+
+   <div class="calc-row">
+    <span>Available Balance</span>
+    <strong id="availableBalance">$0.00</strong>
+   </div>
+   <div class="calc-row">
+    <span>Total Required</span>
+    <strong id="requiredBalance">$11.00</strong>
+   </div>
+   <div class="calc-row total">
+    <span>Balance After Publishing</span>
+    <strong id="remainingBalance">$-11.00</strong>
+   </div>
+
+   <div class="notice">
+    By publishing this job, the total worker rewards and 10% service fee
+    will be reserved from your Deposit Balance. Workers receive Tokens
+    only after you approve their submitted work.
+   </div>
+
+   <div id="formMessage" class="message"></div>
+
+   <button class="publish" id="publishBtn" type="submit" disabled>
+    CHECKING ACCOUNT...
+   </button>
+  </section>
+
+ </form>
+</main>
+
+<div class="sidebar-overlay" id="overlay"></div>
+<aside class="sidebar" id="sidebar">
+ <div class="side-head">
+  <strong>CASHORA MENU</strong>
+  <button id="closeMenu">×</button>
+ </div>
+ <a class="side-link" href="dashboard.html">⌂ Dashboard</a>
+ <a class="side-link" href="tasks.html">✓ My Tasks</a>
+ <a class="side-link" href="campaigns.html">◈ Campaigns</a>
+ <a class="side-link active" href="marketplace.html">★ Reward Marketplace</a>
+ <a class="side-link" href="marketplace-create.html">＋ Create Job</a>
+ <a class="side-link" href="wallet.html">▣ Wallet</a>
+ <a class="side-link" href="deposit.html">＋ Deposit</a>
+ <a class="side-link" href="withdraw.html">↗ Withdraw</a>
+ <a class="side-link" href="transactions.html">↔ Transactions</a>
+ <a class="side-link" href="account.html">♙ Account</a>
+</aside>
+
+<nav class="bottom-nav">
+ <a href="dashboard.html"><span>⌂</span>Home</a>
+ <a href="tasks.html"><span>✓</span>Tasks</a>
+ <a href="marketplace.html" class="active"><span>★</span>Market</a>
+ <a href="wallet.html"><span>▣</span>Wallet</a>
+ <a href="account.html"><span>♙</span>Account</a>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SUPABASE_URL="https://zsitqabyplglcppvuetj.supabase.co";
+const SUPABASE_KEY="sb_publishable_NbGpP3kHSfLH9Yqjd_EgDw_mITmJJ9Y";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+const TOKENS_PER_USD=1000;
+const FEE_RATE=0.10;
+
+let currentUser=null;
+let currentProfile=null;
+let depositBalance=0;
+let accountReady=false;
+let submitting=false;
+
+const el=id=>document.getElementById(id);
+
+function money(value){
+ return "$"+Number(value||0).toFixed(2);
+}
+function showToast(message){
+ const toast=el("toast");
+ toast.textContent=message;
+ toast.classList.add("show");
+ clearTimeout(window.toastTimer);
+ window.toastTimer=setTimeout(()=>toast.classList.remove("show"),3000);
+}
+function showMessage(message,type){
+ const box=el("formMessage");
+ box.textContent=message;
+ box.className="message "+type;
+}
+function hideMessage(){
+ el("formMessage").className="message";
+ el("formMessage").textContent="";
+}
+
+/* PAYMENT CALCULATION */
+function getCalculation(){
+ const reward=Number(el("reward").value);
+ const workers=Number(el("workers").value);
+
+ if(!Number.isFinite(reward)||!Number.isFinite(workers)||
+ reward<=0||workers<1||workers>10000||
+ !Number.isInteger(workers)||Math.round(reward*100)!==reward*100){
+  return null;
+ }
+
+ const feePerWorker=Math.round(reward*FEE_RATE*100)/100;
+ const rewardTotal=reward*workers;
+ const feeTotal=feePerWorker*workers;
+ const total=Math.round((rewardTotal+feeTotal)*100)/100;
+
+ return {
+  reward,workers,feePerWorker,
+  rewardTotal,feeTotal,total,
+  tokens:Math.round(reward*TOKENS_PER_USD)
+ };
+}
+
+function updateCalculation(){
+ const calc=getCalculation();
+
+ if(!calc){
+  el("publishBtn").disabled=true;
+  el("publishBtn").textContent="CHECK JOB DETAILS";
+  el("requiredBalance").textContent="Invalid";
+  return;
+ }
+
+ el("unitReward").textContent=money(calc.reward);
+ el("workerCount").textContent=calc.workers.toLocaleString();
+ el("rewardTotal").textContent=money(calc.rewardTotal);
+ el("serviceFee").textContent=money(calc.feeTotal);
+ el("grandTotal").textContent=money(calc.total);
+ el("tokenReward").textContent=calc.tokens.toLocaleString();
+ el("requiredBalance").textContent=money(calc.total);
+
+ const remaining=Math.round((depositBalance-calc.total)*100)/100;
+ el("remainingBalance").textContent=money(remaining);
+ el("remainingBalance").style.color=
+  remaining>=0?"#36d399":"#ff7379";
+
+ const ready=accountReady&&remaining>=0&&!submitting;
+ el("publishBtn").disabled=!ready;
+ el("publishBtn").textContent=
+  !accountReady?"CHECKING ACCOUNT":
+  remaining<0?"INSUFFICIENT DEPOSIT BALANCE":
+  "PUBLISH JOB";
+}
+
+async function loadAccount(){
+ try{
+  const {data,error}=await db.auth.getUser();
+  if(error)throw error;
+
+  currentUser=data.user;
+
+  if(!currentUser){
+   el("balance").textContent="$0.00";
+   el("balanceStatus").textContent="Login required";
+   el("publishBtn").textContent="LOGIN TO CONTINUE";
+   el("publishBtn").disabled=false;
+   el("publishBtn").onclick=()=>{
+    location.href="login.html";
+   };
+   return;
+  }
+
+  const {data:profile,error:profileError}=await db
+   .from("profiles")
+   .select("id,username,status")
+   .eq("id",currentUser.id)
+   .maybeSingle();
+
+  if(profileError)throw profileError;
+  currentProfile=profile;
+
+  if(!profile||profile.status!=="active"){
+   el("balanceStatus").textContent="Active account required";
+   showMessage("Your CASHORA account must be active to create jobs.","error");
+   accountReady=false;
+   updateCalculation();
+   return;
+  }
+
+  const {data:wallet,error:walletError}=await db
+   .from("deposit_wallets")
+   .select("balance_usd")
+   .eq("user_id",currentUser.id)
+   .maybeSingle();
+
+  if(walletError)throw walletError;
+
+  depositBalance=Number(wallet?.balance_usd||0);
+
+  el("balance").textContent=money(depositBalance);
+  el("availableBalance").textContent=money(depositBalance);
+  el("balanceStatus").textContent="Available for Marketplace Jobs";
+
+  accountReady=true;
+  updateCalculation();
+
+ }catch(error){
+  console.error(error);
+  el("balanceStatus").textContent="Unable to load account";
+  showMessage("Could not verify your account or Deposit Balance. Please refresh and try again.","error");
+  accountReady=false;
+  updateCalculation();
+ }
+}
+
+/* CREATE JOB */
+el("jobForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+ hideMessage();
+
+ if(submitting)return;
+
+ if(!currentUser){
+  location.href="login.html";
+  return;
+ }
+
+ if(!accountReady||currentProfile?.status!=="active"){
+  showMessage("An active CASHORA account is required.","error");
+  return;
+ }
+
+ const calc=getCalculation();
+ if(!calc){
+  showMessage("Please enter a valid reward and worker count.","error");
+  return;
+ }
+
+ if(calc.total>depositBalance){
+  showMessage("Insufficient Deposit Balance. Please deposit funds first.","error");
+  return;
+ }
+
+ const title=el("title").value.trim();
+ const description=el("description").value.trim();
+ const requirements=el("requirements").value.trim();
+ const proof=el("proof").value.trim();
+
+ if(title.length<3||title.length>150){
+  showMessage("Job title must contain 3 to 150 characters.","error");
+  return;
+ }
+ if(description.length<10){
+  showMessage("Job description must contain at least 10 characters.","error");
+  return;
+ }
+ if(!proof){
+  showMessage("Please provide proof instructions.","error");
+  return;
+ }
+
+ submitting=true;
+ el("publishBtn").disabled=true;
+ el("publishBtn").textContent="PUBLISHING JOB...";
+
+ try{
+  const {data,error}=await db.rpc("marketplace_create_job",{
+   p_title:title,
+   p_description:description,
+   p_requirements:requirements,
+   p_proof_instructions:proof,
+   p_reward_usd:calc.reward,
+   p_workers_limit:calc.workers
+  });
+
+  if(error)throw error;
+
+  const result=Array.isArray(data)?data[0]:data;
+
+  if(!result||result.success!==true){
+   throw new Error(result?.message||"Job creation failed.");
+  }
+
+  showMessage("Your job was successfully published!","success");
+  el("publishBtn").textContent="JOB PUBLISHED";
+  el("balance").textContent=money(result.remaining_balance);
+  el("balanceStatus").textContent="Updated Deposit Balance";
+  depositBalance=Number(result.remaining_balance);
+  el("availableBalance").textContent=money(depositBalance);
+
+  el("jobForm").reset();
+  el("reward").value="1.00";
+  el("workers").value="10";
+  updateCalculation();
+
+  showToast("Job published successfully!");
+
+  setTimeout(()=>{
+   location.href="marketplace.html";
+  },1800);
+
+ }catch(error){
+  console.error("Create job error:",error);
+  showMessage(error.message||"Unable to publish job. Please try again.","error");
+  el("publishBtn").textContent="PUBLISH JOB";
+ }finally{
+  submitting=false;
+  updateCalculation();
+ }
+});
+
+/* FORM EVENTS */
+el("reward").addEventListener("input",updateCalculation);
+el("workers").addEventListener("input",updateCalculation);
+
+/* SIDEBAR */
+const sidebar=el("sidebar");
+const overlay=el("overlay");
+
+function openMenu(){
+ sidebar.classList.add("open");
+ overlay.classList.add("show");
+}
+function closeMenu(){
+ sidebar.classList.remove("open");
+ overlay.classList.remove("show");
+}
+el("menuBtn").addEventListener("click",openMenu);
+el("closeMenu").addEventListener("click",closeMenu);
+overlay.addEventListener("click",closeMenu);
+
+/* AUTH CHANGES */
+db.auth.onAuthStateChange((event,session)=>{
+ if(event==="SIGNED_OUT"){
+  currentUser=null;
+  currentProfile=null;
+  accountReady=false;
+  location.href="login.html";
+ }
+});
+
+/* START */
+updateCalculation();
+loadAccount();
+</script>
+</body>
+</html>
