@@ -1,0 +1,686 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#08080b">
+<title>CASHORA - Support Center</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+--bg:#08080b;
+--panel:#111116;
+--panel2:#19191f;
+--red:#ed1c24;
+--red2:#ff454d;
+--gold:#f6c453;
+--green:#36d399;
+--text:#fff;
+--muted:#9999a5;
+--border:#292932;
+}
+body{
+background:var(--bg);
+color:var(--text);
+font-family:Arial,sans-serif;
+min-height:100vh;
+padding-bottom:30px;
+}
+header{
+height:75px;
+background:#101014;
+border-bottom:1px solid var(--border);
+display:flex;
+align-items:center;
+justify-content:space-between;
+padding:0 18px;
+position:sticky;
+top:0;
+z-index:10;
+}
+.logo{
+display:flex;
+align-items:center;
+gap:10px;
+font-size:23px;
+font-weight:900;
+color:white;
+text-decoration:none;
+}
+.logo span{color:var(--red)}
+.logo img{width:42px;height:42px;object-fit:contain}
+.back{
+color:white;
+text-decoration:none;
+background:var(--panel2);
+padding:10px 14px;
+border-radius:9px;
+font-size:13px;
+}
+.container{
+max-width:950px;
+margin:25px auto;
+padding:0 15px;
+}
+.hero{
+background:linear-gradient(135deg,#250b0d,#111116 70%);
+border:1px solid #502025;
+border-radius:16px;
+padding:24px;
+margin-bottom:22px;
+}
+.hero h1{font-size:25px;margin-bottom:9px}
+.hero p{font-size:14px;color:#c2c2cc;line-height:1.6}
+.hero-icon{
+font-size:35px;
+margin-bottom:12px;
+}
+.grid{
+display:grid;
+grid-template-columns:1fr 1.2fr;
+gap:18px;
+align-items:start;
+}
+.card{
+background:var(--panel);
+border:1px solid var(--border);
+border-radius:14px;
+padding:18px;
+}
+.card h2{
+font-size:18px;
+margin-bottom:17px;
+}
+label{
+display:block;
+font-size:13px;
+color:#c9c9d1;
+margin:14px 0 7px;
+}
+input,select,textarea{
+width:100%;
+background:#09090d;
+color:white;
+border:1px solid #33333e;
+border-radius:9px;
+padding:13px;
+font-size:14px;
+outline:none;
+font-family:inherit;
+}
+input:focus,select:focus,textarea:focus{
+border-color:var(--red);
+}
+textarea{
+resize:vertical;
+min-height:120px;
+line-height:1.5;
+}
+button{
+border:none;
+cursor:pointer;
+font-weight:bold;
+}
+.primary{
+width:100%;
+padding:14px;
+background:var(--red);
+color:white;
+border-radius:9px;
+margin-top:17px;
+font-size:14px;
+}
+.primary:disabled{
+opacity:.5;
+cursor:not-allowed;
+}
+.ticket-list{
+display:flex;
+flex-direction:column;
+gap:10px;
+}
+.ticket{
+background:#19191f;
+border:1px solid var(--border);
+padding:14px;
+border-radius:10px;
+cursor:pointer;
+}
+.ticket.active{
+border-color:var(--red);
+background:#211215;
+}
+.ticket-title{
+font-size:14px;
+font-weight:bold;
+margin-bottom:9px;
+overflow-wrap:anywhere;
+}
+.ticket-meta{
+display:flex;
+justify-content:space-between;
+gap:8px;
+align-items:center;
+flex-wrap:wrap;
+font-size:11px;
+color:var(--muted);
+}
+.status{
+display:inline-block;
+padding:5px 9px;
+border-radius:20px;
+font-size:10px;
+font-weight:bold;
+}
+.status.Open{background:#493710;color:#ffd66c}
+.status.In-Progress{background:#183c5a;color:#74c8ff}
+.status.Answered{background:#12462f;color:#6df0ad}
+.status.Closed{background:#34343b;color:#ccc}
+.empty{
+text-align:center;
+padding:28px 10px;
+color:var(--muted);
+font-size:13px;
+line-height:1.7;
+}
+.conversation{
+margin-top:18px;
+display:none;
+}
+.conversation-head{
+border-bottom:1px solid var(--border);
+padding-bottom:13px;
+margin-bottom:14px;
+}
+.conversation-head h3{
+font-size:16px;
+margin-bottom:8px;
+overflow-wrap:anywhere;
+}
+.messages{
+display:flex;
+flex-direction:column;
+gap:12px;
+max-height:390px;
+overflow-y:auto;
+padding:5px 2px 15px;
+}
+.message{
+max-width:88%;
+padding:12px;
+border-radius:12px;
+font-size:13px;
+line-height:1.6;
+overflow-wrap:anywhere;
+white-space:pre-wrap;
+}
+.message.user{
+align-self:flex-end;
+background:#542025;
+border:1px solid #793037;
+}
+.message.admin{
+align-self:flex-start;
+background:#202027;
+border:1px solid #363640;
+}
+.message small{
+display:block;
+color:#b9b9c4;
+font-size:10px;
+margin-top:7px;
+}
+.reply-area{
+border-top:1px solid var(--border);
+padding-top:14px;
+}
+.reply-area textarea{min-height:85px}
+.notice{
+background:#211a0b;
+border:1px solid #51401a;
+color:#f6d78d;
+padding:11px;
+border-radius:9px;
+font-size:12px;
+margin-top:12px;
+line-height:1.5;
+}
+#toast{
+position:fixed;
+bottom:20px;
+left:50%;
+transform:translateX(-50%);
+background:#202027;
+border:1px solid #444;
+color:white;
+padding:12px 18px;
+border-radius:9px;
+font-size:13px;
+z-index:99;
+display:none;
+max-width:90%;
+text-align:center;
+}
+.loading{
+color:var(--muted);
+text-align:center;
+padding:20px;
+font-size:13px;
+}
+@media(max-width:700px){
+.grid{grid-template-columns:1fr}
+.container{margin:16px auto}
+.hero{padding:19px}
+.hero h1{font-size:22px}
+.card{padding:15px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<a href="dashboard.html" class="logo">
+<img src="./logo.PNG" alt="CASHORA">
+CASH<span>ORA</span>
+</a>
+<a href="dashboard.html" class="back">← Dashboard</a>
+</header>
+
+<div class="container">
+
+<section class="hero">
+<div class="hero-icon">🎧</div>
+<h1>Support Center</h1>
+<p>Need help? Submit a support ticket and our team will assist you. You can also track your ticket and reply to our support team here.</p>
+</section>
+
+<div class="grid">
+
+<section class="card">
+<h2>➕ Create New Ticket</h2>
+
+<form id="ticketForm">
+
+<label for="category">Problem Category</label>
+<select id="category" required>
+<option value="Account">Account Problem</option>
+<option value="Payment">Payment Problem</option>
+<option value="Withdrawal">Withdrawal Problem</option>
+<option value="Deposit">Deposit Problem</option>
+<option value="Tasks">Task Problem</option>
+<option value="Rewards">Rewards Problem</option>
+<option value="Technical">Technical Problem</option>
+<option value="Other">Other</option>
+</select>
+
+<label for="subject">Subject</label>
+<input id="subject" type="text" maxlength="150"
+placeholder="Enter your problem subject" required>
+
+<label for="description">Describe Your Problem</label>
+<textarea id="description" maxlength="5000"
+placeholder="Explain your problem clearly..." required></textarea>
+
+<button class="primary" id="createBtn" type="submit">
+Submit Support Ticket
+</button>
+
+</form>
+
+<div class="notice">
+Please do not share your password, OTP, or private payment information in support messages.
+</div>
+</section>
+
+<section class="card">
+<h2>📩 My Support Tickets</h2>
+
+<div id="ticketList" class="ticket-list">
+<div class="loading">Loading your tickets...</div>
+</div>
+
+<div id="conversation" class="conversation">
+
+<div class="conversation-head">
+<h3 id="selectedSubject"></h3>
+<div id="selectedStatus"></div>
+</div>
+
+<div id="messages" class="messages">
+<div class="loading">Loading messages...</div>
+</div>
+
+<div id="replyArea" class="reply-area">
+<label for="replyText">Your Reply</label>
+<textarea id="replyText" maxlength="5000"
+placeholder="Write your message..."></textarea>
+<button class="primary" id="replyBtn" type="button">
+Send Reply
+</button>
+</div>
+
+</div>
+</section>
+
+</div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const SUPABASE_URL = "https://zsitqabyplglcppvuetj.supabase.co";
+const SUPABASE_KEY = "sb_publishable_NbGpP3kHSfLH9Yqjd_EgDw_mITmJJ_Z";
+
+const db = window.supabase.createClient(
+SUPABASE_URL,
+SUPABASE_KEY
+);
+
+let currentUser = null;
+let selectedTicket = null;
+let tickets = [];
+
+const $ = id => document.getElementById(id);
+
+function toast(message){
+const el = $("toast");
+el.textContent = message;
+el.style.display = "block";
+clearTimeout(window.toastTimer);
+window.toastTimer = setTimeout(()=>{
+el.style.display = "none";
+},3500);
+}
+
+function escapeHTML(value){
+return String(value ?? "").replace(/[&<>"']/g, char => ({
+"&":"&amp;",
+"<":"&lt;",
+">":"&gt;",
+'"':"&quot;",
+"'":"&#039;"
+}[char]));
+}
+
+function statusClass(status){
+return String(status).replace(/\s+/g,"-");
+}
+
+function formatDate(date){
+return new Date(date).toLocaleString("en-LK",{
+dateStyle:"medium",
+timeStyle:"short"
+});
+}
+
+async function checkLogin(){
+const {data,error} = await db.auth.getSession();
+
+if(error || !data.session){
+location.replace("login.html");
+return false;
+}
+
+currentUser = data.session.user;
+return true;
+}
+
+async function loadTickets(){
+$("ticketList").innerHTML =
+'<div class="loading">Loading tickets...</div>';
+
+const {data,error} = await db
+.from("support_tickets")
+.select("*")
+.eq("user_id",currentUser.id)
+.order("updated_at",{ascending:false});
+
+if(error){
+console.error(error);
+$("ticketList").innerHTML =
+'<div class="empty">Unable to load tickets. Please refresh the page.</div>';
+return;
+}
+
+tickets = data || [];
+
+if(!tickets.length){
+$("ticketList").innerHTML =
+'<div class="empty">🎫<br><br>You have not created any support tickets yet.<br>Submit your first ticket to get help.</div>';
+return;
+}
+
+$("ticketList").innerHTML = "";
+
+tickets.forEach(ticket=>{
+const item = document.createElement("div");
+item.className = "ticket" +
+(selectedTicket?.id === ticket.id ? " active" : "");
+
+item.innerHTML = `
+<div class="ticket-title">${escapeHTML(ticket.subject)}</div>
+<div class="ticket-meta">
+<span>${escapeHTML(ticket.category)}</span>
+<span class="status ${statusClass(ticket.status)}">
+${escapeHTML(ticket.status)}
+</span>
+</div>
+<div class="ticket-meta" style="margin-top:9px">
+<span>${formatDate(ticket.created_at)}</span>
+</div>
+`;
+
+item.addEventListener("click",()=>{
+openTicket(ticket.id);
+});
+
+$("ticketList").appendChild(item);
+});
+}
+
+async function createTicket(event){
+event.preventDefault();
+
+const subject = $("subject").value.trim();
+const category = $("category").value;
+const message = $("description").value.trim();
+
+if(subject.length < 3){
+toast("Subject must contain at least 3 characters.");
+return;
+}
+
+if(!message){
+toast("Please describe your problem.");
+return;
+}
+
+$("createBtn").disabled = true;
+$("createBtn").textContent = "Submitting...";
+
+try{
+
+const {data:ticket,error:ticketError} = await db
+.from("support_tickets")
+.insert({
+user_id:currentUser.id,
+subject:subject,
+category:category,
+status:"Open"
+})
+.select()
+.single();
+
+if(ticketError) throw ticketError;
+
+const {error:messageError} = await db
+.from("support_messages")
+.insert({
+ticket_id:ticket.id,
+sender_id:currentUser.id,
+message:message
+});
+
+if(messageError){
+toast("Ticket created, but the first message could not be saved. Please open the ticket and try again.");
+console.error(messageError);
+}else{
+toast("Support ticket submitted successfully!");
+}
+
+$("ticketForm").reset();
+
+await loadTickets();
+await openTicket(ticket.id);
+
+}catch(error){
+console.error(error);
+toast(error.message || "Unable to create ticket. Please try again.");
+}finally{
+$("createBtn").disabled = false;
+$("createBtn").textContent = "Submit Support Ticket";
+}
+}
+
+async function openTicket(ticketId){
+
+const ticket = tickets.find(t=>t.id === ticketId);
+if(!ticket) return;
+
+selectedTicket = ticket;
+
+document.querySelectorAll(".ticket").forEach(el=>{
+el.classList.remove("active");
+});
+
+const index = tickets.findIndex(t=>t.id === ticketId);
+if(index >= 0){
+$("ticketList").children[index]?.classList.add("active");
+}
+
+$("conversation").style.display = "block";
+$("selectedSubject").textContent = ticket.subject;
+
+$("selectedStatus").innerHTML =
+`<span class="status ${statusClass(ticket.status)}">${escapeHTML(ticket.status)}</span>`;
+
+$("messages").innerHTML =
+'<div class="loading">Loading messages...</div>';
+
+$("replyArea").style.display =
+ticket.status === "Closed" ? "none" : "block";
+
+const {data,error} = await db
+.from("support_messages")
+.select("*")
+.eq("ticket_id",ticket.id)
+.order("created_at",{ascending:true});
+
+if(error){
+console.error(error);
+$("messages").innerHTML =
+'<div class="empty">Unable to load messages.</div>';
+return;
+}
+
+$("messages").innerHTML = "";
+
+if(!data || !data.length){
+$("messages").innerHTML =
+'<div class="empty">No messages found.</div>';
+return;
+}
+
+data.forEach(msg=>{
+const isUser = msg.sender_id === currentUser.id;
+const bubble = document.createElement("div");
+
+bubble.className = "message " + (isUser ? "user" : "admin");
+
+const content = document.createElement("div");
+content.textContent = msg.message;
+
+const date = document.createElement("small");
+date.textContent =
+(isUser ? "You" : "CASHORA Support") +
+" • " + formatDate(msg.created_at);
+
+bubble.appendChild(content);
+bubble.appendChild(date);
+
+$("messages").appendChild(bubble);
+});
+
+$("messages").scrollTop = $("messages").scrollHeight;
+}
+
+async function sendReply(){
+
+if(!selectedTicket) return;
+
+if(selectedTicket.status === "Closed"){
+toast("This ticket is closed.");
+return;
+}
+
+const message = $("replyText").value.trim();
+
+if(!message){
+toast("Please enter your message.");
+return;
+}
+
+$("replyBtn").disabled = true;
+$("replyBtn").textContent = "Sending...";
+
+try{
+
+const {error} = await db
+.from("support_messages")
+.insert({
+ticket_id:selectedTicket.id,
+sender_id:currentUser.id,
+message:message
+});
+
+if(error) throw error;
+
+$("replyText").value = "";
+
+toast("Reply sent successfully!");
+
+await loadTickets();
+
+if(selectedTicket){
+await openTicket(selectedTicket.id);
+}
+
+}catch(error){
+console.error(error);
+toast(error.message || "Unable to send reply.");
+}finally{
+$("replyBtn").disabled = false;
+$("replyBtn").textContent = "Send Reply";
+}
+}
+
+$("ticketForm").addEventListener("submit",createTicket);
+$("replyBtn").addEventListener("click",sendReply);
+
+async function init(){
+const loggedIn = await checkLogin();
+if(!loggedIn) return;
+
+await loadTickets();
+}
+
+init();
+</script>
+
+</body>
+</html>
